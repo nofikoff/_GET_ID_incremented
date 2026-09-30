@@ -21,3 +21,21 @@ test('ten simultaneous registrations of one origin leave one project, one first 
         ->and(Project::query()->count())->toBe(1)
         ->and(ProjectKeyType::query()->orderBy('seed_sequence')->pluck('seed_sequence')->all())->toBe([4, 12]);
 });
+
+// Found by review: each new project's pair lookup locks the same empty index gap past the last pair, so two
+// registrations of different repositories deadlocked on their inserts and one answered 500.
+test('ten simultaneous registrations of different origins all succeed with their own pairs', function () {
+    $user = User::factory()->create();
+    KeyType::factory()->create(['code' => 'ADR']);
+    KeyType::factory()->create(['code' => 'spec']);
+    $commands = array_map(
+        fn (int $i): array => ['getid:register', (string) $user->id, "git@gitlab.cas.ai:team/repo-{$i}.git", '--type=ADR:1', '--type=spec:2'],
+        range(1, 10),
+    );
+
+    $outcomes = collect(IssueRace::race($commands));
+
+    expect($outcomes->where('is_new', true)->count())->toBe(10)
+        ->and(Project::query()->count())->toBe(10)
+        ->and(ProjectKeyType::query()->count())->toBe(20);
+});

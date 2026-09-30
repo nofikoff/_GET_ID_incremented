@@ -1,4 +1,4 @@
-{{-- Spec 006, FR-019. CSS only, opened by hover and by keyboard focus: the host serves no script bundle. --}}
+{{-- CSS only, opened by hover and by keyboard focus: the host serves no script bundle. --}}
 <span class="hint" tabindex="0" aria-describedby="privacy-hint">
     <span class="hint-mark" aria-hidden="true">?</span>
     <span class="hint-text" id="privacy-hint" role="tooltip">

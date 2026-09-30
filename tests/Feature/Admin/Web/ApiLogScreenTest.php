@@ -122,6 +122,18 @@ test('a date range with to earlier than from is refused under to', function () {
         ->assertSessionHasErrors(['to' => 'The "to" date cannot be earlier than the "from" date.']);
 });
 
+// Found by review: the range check parsed a value the date rule had already refused and answered 500.
+test('a date that does not parse is refused under its field, not failed', function (array $query, string $field) {
+    $this->from(route('admin.logs.index'))
+        ->get(route('admin.logs.index', $query))
+        ->assertRedirect(route('admin.logs.index'))
+        ->assertSessionHasErrors($field)
+        ->assertSessionDoesntHaveErrors($field === 'from' ? 'to' : 'from');
+})->with([
+    'from' => [['from' => 'abc', 'to' => '2026-09-20'], 'from'],
+    'to' => [['from' => '2026-09-20', 'to' => 'abc'], 'to'],
+]);
+
 test('an unknown employee id is refused under user_id', function () {
     $this->from(route('admin.logs.index'))
         ->get(route('admin.logs.index', ['user_id' => 999999]))

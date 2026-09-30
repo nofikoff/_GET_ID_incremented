@@ -71,6 +71,8 @@ test('arguments the endpoint refuses are a tool error', function (array $argumen
     'no types' => [['types' => []], 'types'],
     'no last taken number' => [['types' => [['code' => 'ADR']]], 'seed_sequence'],
     'an undeclared argument' => [['key' => 'gitlab.cas.ai/team/other'], 'key'],
+    // Spec 006, FR-004: privacy is switched in the console only, so the tool refuses it like any unknown argument.
+    'privacy' => [['is_private' => true], 'The is private field is prohibited.'],
 ]);
 
 test('an origin that is not a repository address is a tool error led by its REST code', function () {

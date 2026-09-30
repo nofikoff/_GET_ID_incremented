@@ -28,7 +28,11 @@ final class EnabledKeyTypes
     public function replace(Project $project, array $types): Collection
     {
         return DB::transaction(function () use ($project, $types): Collection {
-            $counters = ProjectKeyType::query()->whereBelongsTo($project)->lockForUpdate()->get()->keyBy('key_type_id');
+            // A project created in this transaction has no pairs anyone else can see; locking its empty range would
+            // take the gap past the last pair, where concurrent registrations deadlock on their inserts.
+            $counters = $project->wasRecentlyCreated
+                ? new Collection
+                : ProjectKeyType::query()->whereBelongsTo($project)->lockForUpdate()->get()->keyBy('key_type_id');
             $enabled = [];
 
             // Every check runs before the first write, so a refused set changes nothing.

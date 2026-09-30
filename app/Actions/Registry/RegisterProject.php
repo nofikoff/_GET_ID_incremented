@@ -18,7 +18,7 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Self-registration (spec 005, ADR-005), shared by REST and MCP. A registered key is answered as it stands and
+ * Self-registration (ADR-005), shared by REST and MCP. A registered key is answered as it stands and
  * never changed: seeds, pairs and retirement after registration are the administrator's.
  */
 final class RegisterProject
@@ -48,7 +48,7 @@ final class RegisterProject
         }
 
         try {
-            // One transaction: a pair refused by replace() takes the project down with it (FR-004).
+            // One transaction: a pair refused by replace() takes the project down with it.
             DB::transaction(function () use ($actor, $origin, $name, $description, $types, $key): void {
                 $project = ($this->createProject)($actor, [
                     'repo_url' => $origin,
@@ -59,8 +59,8 @@ final class RegisterProject
                 $this->changeLog->keyTypesSet($actor, $project, fn (): Collection => $this->enabledKeyTypes->replace($project, $types));
             });
         } catch (UniqueConstraintViolationException) {
-            // A concurrent registration of the same key committed first; its project is the answer (FR-009,
-            // specs/005-self-register-project/research.md R4). Caught outside the transaction, which is rolled back by now.
+            // A concurrent registration of the same key committed first; its project is the answer. Caught outside the
+            // transaction, which is rolled back by now.
             return $this->registration($key, $actor, isNew: false);
         } catch (RetiredKeyType $refused) {
             // Worded as EnableableKeyType words it, so a type retired after validation reads like one retired before.

@@ -35,6 +35,11 @@ class ApiLogFilterRequest extends FormRequest
     public function withValidator(ValidatorContract $validator): void
     {
         $validator->after(function (ValidatorContract $validator): void {
+            // After hooks run even when a rule already failed, and Carbon::parse throws on what `date` refused.
+            if ($validator->errors()->hasAny(['from', 'to'])) {
+                return;
+            }
+
             $from = $this->input('from');
             $to = $this->input('to');
 

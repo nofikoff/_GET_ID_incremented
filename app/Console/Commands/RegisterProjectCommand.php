@@ -13,8 +13,8 @@ use Illuminate\Console\Command;
 use Symfony\Component\Console\Output\OutputInterface;
 
 /**
- * The process entry point of the self-registration race (tests/Concurrency, specs/005-self-register-project/research.md R9),
- * started like getid:issue at a shared `--at` mark.
+ * The process entry point of the self-registration race in tests/Concurrency, started like getid:issue at a
+ * shared `--at` mark.
  */
 #[Signature('getid:register
     {user : Id of the registering user}

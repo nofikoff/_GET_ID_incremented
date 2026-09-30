@@ -106,7 +106,7 @@ final class RegistryChangeLog
     {
         // Deferred to commit, so a change its transaction rolled back leaves no trace; outside a transaction it runs at once.
         // The change is already made by then: a trace that cannot be written is reported, never thrown at the caller (FR-019).
-        // The field names predate self-registration (spec 005) and stay: log readers key on them.
+        // The field names predate self-registration (ADR-005) and stay: log readers key on them.
         DB::afterCommit(fn () => rescue(fn () => Log::info('registry change', [
             'admin_id' => $actor->getKey(),
             'admin_email' => $actor->email,

@@ -8,8 +8,7 @@ use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * The registerProject response of specs/005-self-register-project/contracts/register-project.yaml: the
- * resolution of the registered project plus is_new, 201 when this call registered it and 200 on a repeat.
+ * 201 only when this call registered the project: a repeat is a 200, so the status alone tells a client which.
  */
 class RegisteredProjectResource extends ProjectResolutionResource
 {
