@@ -56,7 +56,7 @@ test('the unknown project message names the key and the next step', function () 
 
     expect($this->post('api/v1/_probe')->json('message'))
         ->toContain('gitlab.cas.ai/team/sandbox')
-        ->toContain('администратор');
+        ->toContain('register_project');
 });
 
 test('a request without a token gets an unauthenticated DomainError', function (string $uri) {

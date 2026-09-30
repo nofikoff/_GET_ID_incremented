@@ -16,9 +16,9 @@ test('the description tells the model the client reads origin itself', function 
 
     expect($tool['name'])->toBe('resolve_project')
         ->and($tool['description'])
-        ->toContain('Вызывайте это первым')
+        ->toContain('Call this first')
         ->toContain('git remote get-url origin')
-        ->toContain('сервер к вашему репозиторию доступа не имеет')
+        ->toContain('the server has no access to your repository')
         ->and($tool['inputSchema']['required'])->toBe(['origin'])
         ->and($tool['inputSchema']['properties']['origin']['type'])->toBe('string')
         ->and($tool['inputSchema']['properties']['origin']['description'])->toContain('git remote get-url origin');
@@ -46,7 +46,7 @@ test('a registered origin resolves to its key and the types enabled in it', func
 ]);
 
 // An unregistered project is an ordinary answer, not a tool error (contracts/mcp-tools.md).
-test('an unregistered origin answers registered false with a hint for the person, and reveals no other project', function () {
+test('an unregistered origin answers registered false with a hint naming registration, and reveals no other project', function () {
     enabledPair();
     KeyType::factory()->create(['code' => 'spec']);
 
@@ -58,7 +58,7 @@ test('an unregistered origin answers registered false with a hint for the person
                 ->where('active', false)
                 ->where('name', null)
                 ->where('types', [])
-                ->where('hint', fn (string $hint) => str_contains($hint, 'gitlab.cas.ai/team/sandbox') && str_contains($hint, 'администратора'));
+                ->where('hint', fn (string $hint) => str_contains($hint, 'gitlab.cas.ai/team/sandbox') && str_contains($hint, 'register_project'));
         })
         ->assertDontSee('gitlab.cas.ai/team/backend');
 });

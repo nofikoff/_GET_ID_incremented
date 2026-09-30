@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="@yield('lang', 'ru')">
+<html lang="en">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -30,6 +30,11 @@
         .notice { padding: .75rem 1rem; border: 1px solid var(--accent); border-radius: 6px; }
         .error { color: var(--bad); }
         .muted { color: var(--muted); }
+        .badge { display: inline-block; padding: 0 .4rem; border: 1px solid var(--line); border-radius: 999px; color: var(--muted); font-size: 12px; }
+        .hint { position: relative; display: inline-block; cursor: help; }
+        .hint-mark { display: inline-block; width: 1.25rem; height: 1.25rem; border: 1px solid var(--line); border-radius: 50%; color: var(--muted); font-size: 12px; line-height: 1.15rem; text-align: center; }
+        .hint-text { display: none; position: absolute; z-index: 1; top: 1.6rem; left: 0; width: min(28rem, 80vw); padding: .75rem 1rem; border: 1px solid var(--line); border-radius: 6px; background: Canvas; color: CanvasText; font-size: 13px; }
+        .hint:hover .hint-text, .hint:focus .hint-text, .hint:focus-within .hint-text { display: block; }
         footer { max-width: 64rem; margin: 0 auto; padding: 1rem 1.5rem 2rem; border-top: 1px solid var(--line); display: flex; gap: 1rem; color: var(--muted); font-size: 13px; }
         .legal { max-width: 46rem; }
         .legal h2 { font-size: 1.1rem; margin-top: 1.75rem; }
@@ -41,18 +46,18 @@
     <strong>get-id</strong>
     @auth
         <nav>
-            <a href="{{ route('tokens.index') }}">Токены</a>
+            <a href="{{ route('tokens.index') }}">Tokens</a>
             @can('administer')
-                <a href="{{ route('admin.projects.index') }}">Проекты</a>
-                <a href="{{ route('admin.key-types.index') }}">Типы ключей</a>
-                <a href="{{ route('admin.logs.index') }}">Журнал</a>
+                <a href="{{ route('admin.projects.index') }}">Projects</a>
+                <a href="{{ route('admin.key-types.index') }}">Key types</a>
+                <a href="{{ route('admin.logs.index') }}">Log</a>
             @endcan
-            <a href="{{ route('help') }}">Помощь</a>
+            <a href="{{ route('help') }}">Help</a>
         </nav>
         <form method="POST" action="{{ route('logout') }}">
             @csrf
             <span>{{ auth()->user()->email }}</span>
-            <button type="submit">Выйти</button>
+            <button type="submit">Sign out</button>
         </form>
     @endauth
 </header>

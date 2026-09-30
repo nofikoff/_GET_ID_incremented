@@ -32,4 +32,9 @@ class ProjectFactory extends Factory
     {
         return $this->state(['is_active' => false]);
     }
+
+    public function private(): static
+    {
+        return $this->state(['is_private' => true]);
+    }
 }

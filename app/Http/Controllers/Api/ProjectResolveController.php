@@ -11,6 +11,6 @@ class ProjectResolveController extends Controller
 {
     public function __invoke(ResolveProjectRequest $request, ProjectResolver $resolver): ProjectResolutionResource
     {
-        return new ProjectResolutionResource($resolver->resolve($request->string('origin')->value()));
+        return new ProjectResolutionResource($resolver->resolve($request->string('origin')->value(), $request->user()));
     }
 }

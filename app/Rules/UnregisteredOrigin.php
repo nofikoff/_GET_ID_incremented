@@ -29,7 +29,7 @@ class UnregisteredOrigin implements ValidationRule
         }
 
         if (Project::query()->where('key', $key->value)->exists()) {
-            $fail("Проект с ключом «{$key}» уже зарегистрирован.");
+            $fail("A project with key \"{$key}\" is already registered.");
         }
     }
 }

@@ -77,8 +77,16 @@ test('a string with no host and repository path is rejected', function (string $
 test('the rejection names what could not be parsed', function (string $origin, string $reason) {
     expect(fn () => ProjectKey::fromOrigin($origin))->toThrow(UnparsableOrigin::class, $reason);
 })->with([
-    'unsupported scheme' => ['ftp://gitlab.cas.ai/team/backend.git', 'схема «ftp» не поддерживается'],
-    'missing path' => ['https://gitlab.cas.ai', 'нет пути к репозиторию'],
-    'missing host' => ['/srv/git/backend.git', 'нет хоста'],
-    'bad segment' => ['https://gitlab.cas.ai/team/backend?ref=main', 'недопустимый сегмент пути «backend?ref=main»'],
+    'unsupported scheme' => ['ftp://gitlab.cas.ai/team/backend.git', 'scheme "ftp" is not supported'],
+    'missing path' => ['https://gitlab.cas.ai', 'no repository path'],
+    'missing host' => ['/srv/git/backend.git', 'no host'],
+    'bad segment' => ['https://gitlab.cas.ai/team/backend?ref=main', 'invalid path segment "backend?ref=main"'],
+    'key over 255 characters' => ['https://gitlab.cas.ai/team/'.str_repeat('a', 240), 'the key is longer than 255 characters'],
 ]);
+
+// projects.key holds 255 characters: the longest key that fits is accepted, one more is refused.
+test('a key of exactly 255 characters is accepted', function () {
+    $origin = 'https://gitlab.cas.ai/team/'.str_repeat('a', 255 - strlen('gitlab.cas.ai/team/'));
+
+    expect(mb_strlen(ProjectKey::fromOrigin($origin)->value))->toBe(255);
+});

@@ -18,6 +18,8 @@ final readonly class ProjectKey implements Stringable
 
     private const SEGMENT = '/^[\p{L}\p{N}._~-]+$/u';
 
+    private const MAX_LENGTH = 255;
+
     private function __construct(public string $value) {}
 
     /**
@@ -28,20 +30,26 @@ final readonly class ProjectKey implements Stringable
         $input = trim($origin);
 
         if ($input === '') {
-            throw UnparsableOrigin::because($origin, 'пустая строка');
+            throw UnparsableOrigin::because($origin, 'empty string');
         }
 
         [$host, $path] = self::split($origin, $input);
 
         $host = strtolower($host);
         if ($host === '') {
-            throw UnparsableOrigin::because($origin, 'нет хоста');
+            throw UnparsableOrigin::because($origin, 'no host');
         }
         if (preg_match(self::HOST, $host) !== 1) {
-            throw UnparsableOrigin::because($origin, "недопустимый хост «{$host}»");
+            throw UnparsableOrigin::because($origin, "invalid host \"{$host}\"");
         }
 
-        return new self($host.'/'.implode('/', self::segments($origin, $path)));
+        $key = $host.'/'.implode('/', self::segments($origin, $path));
+        // projects.key holds 255 characters; a longer key would fail the insert instead of being refused here.
+        if (mb_strlen($key) > self::MAX_LENGTH) {
+            throw UnparsableOrigin::because($origin, 'the key is longer than '.self::MAX_LENGTH.' characters');
+        }
+
+        return new self($key);
     }
 
     public function __toString(): string
@@ -57,7 +65,7 @@ final readonly class ProjectKey implements Stringable
         if (preg_match('~^([a-z][a-z0-9+.-]*)://(.*)$~i', $input, $url) === 1) {
             $scheme = strtolower($url[1]);
             if (! in_array($scheme, self::SCHEMES, true)) {
-                throw UnparsableOrigin::because($origin, "схема «{$scheme}» не поддерживается");
+                throw UnparsableOrigin::because($origin, "scheme \"{$scheme}\" is not supported");
             }
 
             [$authority, $path] = array_pad(explode('/', $url[2], 2), 2, '');
@@ -91,12 +99,12 @@ final readonly class ProjectKey implements Stringable
         }
 
         if ($segments === [] || end($segments) === '') {
-            throw UnparsableOrigin::because($origin, 'нет пути к репозиторию');
+            throw UnparsableOrigin::because($origin, 'no repository path');
         }
 
         foreach ($segments as $segment) {
             if ($segment === '.' || $segment === '..' || preg_match(self::SEGMENT, $segment) !== 1) {
-                throw UnparsableOrigin::because($origin, "недопустимый сегмент пути «{$segment}»");
+                throw UnparsableOrigin::because($origin, "invalid path segment \"{$segment}\"");
             }
         }
 

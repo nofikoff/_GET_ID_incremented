@@ -1,0 +1,96 @@
+# Fragment of specs/001-incremental-id-registry/contracts/rest-api.yaml; merged there on implementation (FR-016).
+# On merge, the inline 200 schema of resolveProject moves to components/schemas/ProjectResolution, which
+# ProjectRegistration below extends.
+paths:
+  /v1/projects/register:
+    post:
+      tags: [projects]
+      summary: Зарегистрировать проект по адресу репозитория и включить в нём типы
+      description: |
+        Любой действующий токен (FR-001). Идемпотентно по ключу проекта: зарегистрированный проект
+        возвращается как есть с is_new false, ничего не меняется, присланные типы игнорируются (FR-008).
+      operationId: registerProject
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [origin, types]
+              properties:
+                origin:
+                  type: string
+                  maxLength: 2048
+                  description: Значение `git remote get-url origin`, как есть
+                name:
+                  type: [string, "null"]
+                  maxLength: 255
+                  description: По умолчанию — последний сегмент ключа проекта
+                description:
+                  type: [string, "null"]
+                types:
+                  type: array
+                  minItems: 1
+                  items:
+                    type: object
+                    additionalProperties: false
+                    required: [code, seed_sequence]
+                    properties:
+                      code: { type: string, maxLength: 32 }
+                      seed_sequence:
+                        type: integer
+                        minimum: 0
+                        maximum: 4294967295
+                        description: Последний уже занятый номер; следующий выданный — seed_sequence + 1
+            examples:
+              existing-repository:
+                value:
+                  origin: "git@gitlab.cas.ai:team/sandbox.git"
+                  types:
+                    - { code: "ADR", seed_sequence: 12 }
+                    - { code: "spec", seed_sequence: 4 }
+      responses:
+        "201":
+          description: Проект зарегистрирован этим запросом
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ProjectRegistration" }
+              examples:
+                registered:
+                  value:
+                    project_key: "gitlab.cas.ai/team/sandbox"
+                    registered: true
+                    active: true
+                    name: "sandbox"
+                    types:
+                      - { code: "ADR", name: "Architecture Decision Record", next_number: 13 }
+                      - { code: "spec", name: "Specification", next_number: 5 }
+                    hint: null
+                    is_new: true
+        "200":
+          description: Проект уже был зарегистрирован; возвращён как есть
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ProjectRegistration" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "422":
+          description: |
+            Ошибка валидации (неизвестное поле, пустой types, нет seed_sequence, неизвестный или
+            выведенный из обращения тип, повтор кода) либо DomainError origin_unparsable
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - { $ref: "#/components/schemas/ValidationError" }
+                  - { $ref: "#/components/schemas/DomainError" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+components:
+  schemas:
+    ProjectRegistration:
+      allOf:
+        - $ref: "#/components/schemas/ProjectResolution"
+        - type: object
+          required: [is_new]
+          properties:
+            is_new: { type: boolean }

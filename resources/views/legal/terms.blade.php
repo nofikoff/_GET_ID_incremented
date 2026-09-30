@@ -1,6 +1,5 @@
 @extends('layouts.app')
 
-@section('lang', 'en')
 @section('title', 'Terms of Service')
 
 @section('content')

@@ -61,7 +61,7 @@ test('a number with a later one after it is refused and nothing changes', functi
     $middle = ($this->issue)('six');
     ($this->issue)('seven');
 
-    expect(fn () => ($this->withdraw)($middle))->toThrow(NotTheLastIdentifier::class, 'Удалить можно только последний номер пары: сейчас это ADR 3.');
+    expect(fn () => ($this->withdraw)($middle))->toThrow(NotTheLastIdentifier::class, 'Only the last number of the pair can be deleted: right now it is ADR 3.');
 
     expect(($this->numbers)())->toBe([1, 2, 3])
         ->and($pair->refresh()->last_sequence)->toBe(3);

@@ -3,6 +3,7 @@
 namespace App\Domain\Sequence;
 
 use App\Domain\KeyType\DocumentName;
+use App\Domain\Project\ProjectDirectory;
 use App\Domain\Project\ProjectKey;
 use App\Domain\Sequence\Exceptions\DomainRejection;
 use App\Domain\Sequence\Exceptions\InactiveKeyType;
@@ -29,7 +30,11 @@ final class SequenceIssuer
     // Retries cover deadlocks only; a unique violation is never retried, it is resolved below.
     private const ATTEMPTS = 3;
 
+    public function __construct(private readonly ProjectDirectory $projects) {}
+
     /**
+     * The author is also the reader the project must be visible to; without one only public projects issue.
+     *
      * @throws DomainRejection
      * @throws SequenceNumberCollision
      */
@@ -37,11 +42,12 @@ final class SequenceIssuer
     {
         $key = ProjectKey::fromOrigin($projectKey);
         // Resolved before the theme is checked, so a refusal for an unknown project always names its key (SC-003).
-        $project = $this->project($key);
+        $project = $this->project($key, $author);
         $documentName = DocumentName::fromString($name);
         $keyType = $this->keyType($key, $type);
 
-        // A repeat allocates nothing, so it is answered even for a retired pair (principle I).
+        // A repeat allocates nothing, so it is answered even for a retired pair (principle I) — to a reader the
+        // project is visible to: project() has already refused anyone else (ADR-006).
         $issued = $this->find($project, $keyType, $documentName);
         if ($issued !== null) {
             return $this->present($project, $keyType, $issued, isNew: false);
@@ -77,10 +83,10 @@ final class SequenceIssuer
      *
      * @throws DomainRejection
      */
-    public function list(string $projectKey, string $type): IdentifierList
+    public function list(string $projectKey, string $type, ?User $reader = null): IdentifierList
     {
         $key = ProjectKey::fromOrigin($projectKey);
-        $project = $this->project($key);
+        $project = $this->project($key, $reader);
         $keyType = $this->keyType($key, $type);
 
         if (! $this->counter($project, $keyType) instanceof ProjectKeyType) {
@@ -98,9 +104,9 @@ final class SequenceIssuer
         return new IdentifierList($project->key, $keyType->code, array_values($items));
     }
 
-    private function project(ProjectKey $key): Project
+    private function project(ProjectKey $key, ?User $reader): Project
     {
-        return Project::query()->where('key', $key->value)->first() ?? throw UnknownProject::forKey($key);
+        return $this->projects->find($key, $reader) ?? throw UnknownProject::forKey($key);
     }
 
     /**

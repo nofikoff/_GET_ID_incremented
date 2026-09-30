@@ -21,7 +21,7 @@ use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
  * guessing the key from the directory name (FR-023).
  */
 #[Name('resolve_project')]
-#[Description('Определить ключ проекта get-id по адресу origin git-репозитория и узнать, зарегистрирован ли он. Вызывайте это первым, до запроса номера. Адрес получите на своей стороне: `git remote get-url origin` — сервер к вашему репозиторию доступа не имеет.')]
+#[Description('Derive the get-id project key from a git repository\'s origin URL and find out whether the project is registered. Call this first, before requesting a number. Get the URL on your side: `git remote get-url origin` — the server has no access to your repository.')]
 #[IsReadOnly]
 #[IsIdempotent]
 final class ResolveProjectTool extends RegistryTool
@@ -31,7 +31,10 @@ final class ResolveProjectTool extends RegistryTool
         $this->validate($request, ResolveProjectRequest::class);
 
         try {
-            return $this->result(new ProjectResolutionResource($resolver->resolve($request->string('origin')->value())));
+            return $this->result(new ProjectResolutionResource($resolver->resolve(
+                $request->string('origin')->value(),
+                $this->user($request),
+            )));
         } catch (DomainRejection $rejection) {
             return $this->refused($rejection);
         }
@@ -44,7 +47,7 @@ final class ResolveProjectTool extends RegistryTool
     {
         return [
             'origin' => $schema->string()
-                ->description('Вывод `git remote get-url origin`, как есть. Принимаются SSH- и HTTPS-формы.')
+                ->description('The output of `git remote get-url origin`, as is. SSH and HTTPS forms are accepted.')
                 ->required(),
         ];
     }

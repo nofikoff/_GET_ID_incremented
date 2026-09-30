@@ -26,7 +26,7 @@ test('a duplicate key from a concurrent insert returns the form with the error u
     $this->from(route('admin.projects.create'))
         ->post(route('admin.projects.store'), ['repo_url' => 'https://gitlab.cas.ai/team/backend', 'name' => 'Backend'])
         ->assertRedirect(route('admin.projects.create'))
-        ->assertSessionHasErrors(['repo_url' => 'Проект с ключом «gitlab.cas.ai/team/backend» уже зарегистрирован.'])
+        ->assertSessionHasErrors(['repo_url' => 'A project with key "gitlab.cas.ai/team/backend" is already registered.'])
         ->assertSessionHasInput('name', 'Backend');
 
     expect(Project::query()->sole()->name)->toBe('Racer');

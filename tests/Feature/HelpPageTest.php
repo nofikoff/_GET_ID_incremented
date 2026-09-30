@@ -18,7 +18,8 @@ test('a member sees the connect command with the app\'s MCP URL and --scope user
         ->assertSee(route('tokens.index'))
         ->assertSee('resolve_project')
         ->assertSee('next_id')
-        ->assertSee('list_identifiers');
+        ->assertSee('list_identifiers')
+        ->assertSee('register_project');
 });
 
 test('the page gives a CLAUDE.md block that routes ADR and spec numbering through get-id', function () {
@@ -29,9 +30,30 @@ test('the page gives a CLAUDE.md block that routes ADR and spec numbering throug
         ->assertSee('## Document numbers (ADR, specs)', false)
         ->assertSee('never derived from listing `docs/adr/` or `specs/`', false)
         ->assertSee('create-new-feature.sh --number &lt;sequence_number&gt; --short-name &lt;slug&gt;', false)
-        ->assertSee('register the project at '.route('admin.projects.index'), false)
+        ->assertSee('ask a get-id admin at '.route('admin.projects.index'), false)
         ->assertSee('released only by a get-id admin', false)
         ->assertSee('Only the last issued number of the type in the project can be deleted', false);
+});
+
+// Spec 006, FR-018.
+test('the CLAUDE.md block stops the assistant at a private project instead of sending it to register', function () {
+    $this->actingAs(User::factory()->create());
+
+    $this->get(route('help'))
+        ->assertOk()
+        ->assertSee('`project_private`: the project is private and belongs to another person. Stop and tell the user to ask the project owner. Do not register the project', false);
+});
+
+// Spec 005, FR-015: an unregistered project is the assistant's to register, with the seed counted over every branch.
+test('the CLAUDE.md block has the assistant register an unregistered project with the last numbers taken', function () {
+    $this->actingAs(User::factory()->create());
+
+    $this->get(route('help'))
+        ->assertOk()
+        ->assertSee('register the project yourself with `register_project`', false)
+        ->assertSee('`types` for `ADR` and `spec`', false)
+        ->assertSee('across all local and origin branches (0 if there are none)', false)
+        ->assertDontSee('ask an admin to register the project', false);
 });
 
 // Spec 004, FR-004: the document name is the repository's convention, so the block states it instead of a service field.

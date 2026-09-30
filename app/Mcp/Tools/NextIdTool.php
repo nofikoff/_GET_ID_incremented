@@ -6,7 +6,6 @@ use App\Domain\Sequence\Exceptions\DomainRejection;
 use App\Domain\Sequence\SequenceIssuer;
 use App\Http\Requests\Api\NextSequenceRequest;
 use App\Http\Resources\IssuedIdentifierResource;
-use App\Models\User;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Illuminate\JsonSchema\Types\Type;
 use Laravel\Mcp\Request;
@@ -20,21 +19,20 @@ use Laravel\Mcp\Server\Tools\Annotations\IsIdempotent;
  * POST /api/v1/sequence/next. Issuance is SequenceIssuer's alone (principle VI); this class only transports it.
  */
 #[Name('next_id')]
-#[Description('Получить следующий свободный номер для документа в проекте get-id. Идемпотентно: повторный вызов с той же темой вернёт тот же номер и `is_new: false`, поэтому безопасно повторять после сбоя. `project_key` берите из ответа `resolve_project`, не составляйте сами. Сервис выдаёт только номер, имени документа в ответе нет: имя собирает репозиторий. Номер дополняется нулями до трёх цифр: 43 → `docs/adr/adr-043-<slug>.md`, `specs/043-<slug>/`; номер от 1000 пишется целиком. Для Spec Kit передайте номер явно (`create-new-feature.sh --number 43`) и остановитесь, если созданный каталог начинается не с этого трёхзначного номера.')]
+#[Description('Get the next free number for a document in a get-id project. Idempotent: a repeated call with the same name returns the same number and `is_new: false`, so it is safe to retry after a failure. Take `project_key` from the `resolve_project` answer, do not build it yourself. The service issues only the number, the answer has no document name: the repository builds the name. The number is zero-padded to three digits: 43 → `docs/adr/adr-043-<slug>.md`, `specs/043-<slug>/`; a number of 1000 or more is written in full. For Spec Kit pass the number explicitly (`create-new-feature.sh --number 43`) and stop if the created directory does not start with that three-digit number.')]
 #[IsIdempotent]
 final class NextIdTool extends RegistryTool
 {
     public function handle(Request $request, SequenceIssuer $issuer): Response|ResponseFactory
     {
         $this->validate($request, NextSequenceRequest::class);
-        $author = $request->user();
 
         try {
             $issued = $issuer->issue(
                 $request->string('project_key')->value(),
                 $request->string('type')->value(),
                 $request->string('name')->value(),
-                $author instanceof User ? $author : null,
+                $this->user($request),
             );
         } catch (DomainRejection $rejection) {
             return $this->refused($rejection);
@@ -50,13 +48,13 @@ final class NextIdTool extends RegistryTool
     {
         return [
             'project_key' => $schema->string()
-                ->description('Ключ проекта из resolve_project. Не угадывайте его по имени каталога.')
+                ->description('The project key from resolve_project. Do not guess it from the directory name.')
                 ->required(),
             'type' => $schema->string()
-                ->description('Код типа ключа, включённого в проекте: ADR, spec и т. п. Перечень — в ответе resolve_project.')
+                ->description('Code of a key type enabled in the project: ADR, spec, etc. The list is in the resolve_project answer.')
                 ->required(),
             'name' => $schema->string()
-                ->description('Тема документа, например add-oauth-auth. Регистр и вид разделителя значения не имеют.')
+                ->description('The document name, for example add-oauth-auth. Case and the kind of separator do not matter.')
                 ->required(),
         ];
     }

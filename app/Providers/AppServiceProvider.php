@@ -16,6 +16,7 @@ use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 use Laravel\Sanctum\PersonalAccessToken;
 
@@ -44,6 +45,12 @@ class AppServiceProvider extends ServiceProvider
 
         // The default pagination markup needs a Tailwind build the host does not have; this one is a plain list the layout styles.
         Paginator::useBootstrapThree();
+
+        // Every {project} route, present and future: another user's private project is a 404, like an id that
+        // does not exist (ADR-006). EnsureAdministrator still runs first, so a member gets 403 before this lookup.
+        Route::bind('project', fn (string $value): Project => Project::query()
+            ->visibleTo(Auth::user())
+            ->findOrFail($value));
 
         Gate::define('administer', fn (User $user): bool => $user->isAdmin());
         Gate::policy(Project::class, ProjectPolicy::class);

@@ -129,7 +129,7 @@ test('a type retired after the set passed validation is refused the same way, an
 
     ($this->setTypes)([['code' => 'spec'], ['code' => 'ADR']])
         ->assertStatus(422)
-        ->assertJsonValidationErrors(['types.1.code' => 'Тип «ADR» выведен из обращения и не может быть включён.']);
+        ->assertJsonValidationErrors(['types.1.code' => 'Type "ADR" is retired and cannot be enabled.']);
 
     expect(ProjectKeyType::query()->count())->toBe(0);
 });

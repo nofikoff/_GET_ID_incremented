@@ -20,7 +20,7 @@ use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
  * GET /api/v1/sequence/list.
  */
 #[Name('list_identifiers')]
-#[Description('Показать уже выданные номера в проекте по типу ключа, от новых к старым. Используйте, чтобы проверить, не заводился ли документ на эту тему раньше.')]
+#[Description('List the numbers already issued in a project for a key type, newest first. Use it to check whether a document with this name was created before.')]
 #[IsReadOnly]
 #[IsIdempotent]
 final class ListIdentifiersTool extends RegistryTool
@@ -33,6 +33,7 @@ final class ListIdentifiersTool extends RegistryTool
             return $this->result(new IdentifierListResource($issuer->list(
                 $request->string('project_key')->value(),
                 $request->string('type')->value(),
+                $this->user($request),
             )));
         } catch (DomainRejection $rejection) {
             return $this->refused($rejection);
@@ -46,10 +47,10 @@ final class ListIdentifiersTool extends RegistryTool
     {
         return [
             'project_key' => $schema->string()
-                ->description('Ключ проекта из resolve_project.')
+                ->description('The project key from resolve_project.')
                 ->required(),
             'type' => $schema->string()
-                ->description('Код типа ключа.')
+                ->description('Key type code.')
                 ->required(),
         ];
     }

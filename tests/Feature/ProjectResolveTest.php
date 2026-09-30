@@ -53,7 +53,7 @@ test('an unregistered repository resolves to its key, a refusal flag and what to
             'types' => [],
         ]);
 
-    expect($response->json('hint'))->toContain('администратор')->toContain('gitlab.cas.ai/team/sandbox')
+    expect($response->json('hint'))->toContain('register_project')->toContain('gitlab.cas.ai/team/sandbox')
         ->and(Project::query()->count())->toBe(0);
 });
 

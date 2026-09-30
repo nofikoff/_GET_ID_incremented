@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\Process;
 use PHPUnit\Framework\Assert;
 
 /**
- * Runs each request in its own artisan process — `getid:issue`, or `getid:withdraw` for spec 003 — all
+ * Runs each request in its own artisan process — `getid:issue`, `getid:withdraw` for spec 003 or `getid:register` for spec 005 — all
  * released at one shared instant (research.md R3): without that mark, cold starts serialize the processes
  * and a broken issuer passes.
  */

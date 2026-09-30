@@ -22,10 +22,10 @@ class ProjectController extends Controller
 {
     use RethrowsUniqueConflictAsValidation;
 
-    public function index(): View
+    public function index(#[CurrentUser] User $admin): View
     {
         return view('admin.projects.index', [
-            'projects' => Project::query()->with(['keyTypes' => fn ($keyTypes) => $keyTypes->orderBy('code')])->orderBy('key')->get(),
+            'projects' => Project::query()->visibleTo($admin)->with(['keyTypes' => fn ($keyTypes) => $keyTypes->orderBy('code')])->orderBy('key')->get(),
         ]);
     }
 
@@ -42,7 +42,7 @@ class ProjectController extends Controller
             $this->rethrowAsValidation($request, $request->rules(...), $conflict);
         }
 
-        return to_route('admin.projects.show', $project)->with('status', "Проект «{$project->key}» заведён.");
+        return to_route('admin.projects.show', $project)->with('status', "Project \"{$project->key}\" created.");
     }
 
     public function show(Project $project, IssuedIdentifiers $issuedIdentifiers): View
@@ -65,6 +65,6 @@ class ProjectController extends Controller
     {
         $updateProject($admin, $project, $request->validated());
 
-        return to_route('admin.projects.show', $project)->with('status', "Проект «{$project->key}» сохранён.");
+        return to_route('admin.projects.show', $project)->with('status', "Project \"{$project->key}\" saved.");
     }
 }

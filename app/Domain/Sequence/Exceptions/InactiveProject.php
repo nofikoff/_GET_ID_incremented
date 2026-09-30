@@ -9,7 +9,7 @@ final class InactiveProject extends DomainRejection
     public static function forKey(ProjectKey $key): self
     {
         return new self(
-            "Проект «{$key}» выведен из обращения: новые номера по нему не выдаются. Вернуть его может администратор.",
+            "Project \"{$key}\" is retired: no new numbers are issued for it. An administrator can reactivate it.",
             ['project_key' => $key->value],
         );
     }

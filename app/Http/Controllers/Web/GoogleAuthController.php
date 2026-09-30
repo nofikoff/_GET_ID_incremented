@@ -32,7 +32,7 @@ class GoogleAuthController extends Controller
             // An outage or a replayed callback blocks only people signing in; tokens never reach Google (FR-021c).
             Log::warning('Google sign-in failed', ['exception' => $failed::class, 'message' => $failed->getMessage()]);
 
-            return $this->refuse('Google не подтвердил вход. Попробуйте войти ещё раз.');
+            return $this->refuse('Google did not confirm the sign-in. Try signing in again.');
         }
 
         Auth::login($user);

@@ -22,7 +22,7 @@ class EnableableKeyType implements ValidationRule
         $keyType = KeyType::query()->where('code', $code)->first();
 
         if ($keyType === null) {
-            $fail("Тип «{$code}» не заведён.");
+            $fail("Type \"{$code}\" does not exist.");
         } elseif (! $keyType->is_active) {
             $fail(RetiredKeyType::message($keyType->code));
         }

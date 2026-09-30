@@ -26,9 +26,10 @@ claude mcp add --scope user --transport http get-id https://id.x3mal.com/mcp \
 `local`). Сессия, уже запущенная в момент подключения, сервер сама не подхватывает —
 `/reload-plugins` или перезапуск сессии.
 
-Инструментов три, и они отображаются на REST один к одному. Домен общий: tool вызывает тот же
-`SequenceIssuer`, что и контроллер, поэтому FR-024 («результат через MCP совпадает с результатом
-через REST») выполняется по построению, а не проверкой равенства двух реализаций.
+Инструментов четыре, и они отображаются на REST один к одному. Домен общий: tool вызывает тот же
+`SequenceIssuer` или `RegisterProject`, что и контроллер, поэтому FR-024 («результат через MCP
+совпадает с результатом через REST») выполняется по построению, а не проверкой равенства двух
+реализаций.
 
 ## Сквозное ограничение: сервер не видит локальный git
 
@@ -41,9 +42,9 @@ MCP-сервер удалённый. У него нет доступа ни к �
 
 ## resolve_project
 
-**Описание для модели**: «Определить ключ проекта get-id по адресу origin git-репозитория и
-узнать, зарегистрирован ли он. Вызывайте это первым, до запроса номера. Адрес получите на своей
-стороне: `git remote get-url origin` — сервер к вашему репозиторию доступа не имеет.»
+**Описание для модели**: «Derive the get-id project key from a git repository's origin URL and
+find out whether the project is registered. Call this first, before requesting a number. Get the
+URL on your side: `git remote get-url origin` — the server has no access to your repository.»
 
 **Входная схема**:
 
@@ -52,7 +53,7 @@ public function schema(JsonSchema $schema): array
 {
     return [
         'origin' => $schema->string()
-            ->description('Вывод `git remote get-url origin`, как есть. Принимаются SSH- и HTTPS-формы.')
+            ->description('The output of `git remote get-url origin`, as is. SSH and HTTPS forms are accepted.')
             ->required(),
     ];
 }
@@ -75,20 +76,28 @@ public function schema(JsonSchema $schema): array
 ```
 
 Незарегистрированный проект — не ошибка инструмента, а штатный ответ: `registered: false`, пустой
-`types` и `hint` с текстом для человека. `Response::error` возвращается только когда адрес вообще не
+`types` и `hint`, который называет `register_project` (spec 005). `Response::error` возвращается только когда адрес вообще не
 разбирается как адрес репозитория.
 
 **REST-аналог**: `GET /v1/projects/resolve`.
 
+## register_project
+
+Добавлен spec 005. Описание для модели, схема и выход —
+[specs/005-self-register-project/contracts/mcp-register-project.md](../../005-self-register-project/contracts/mcp-register-project.md).
+
+**REST-аналог**: `POST /v1/projects/register`.
+
 ## next_id
 
-**Описание для модели**: «Получить следующий свободный номер для документа в проекте get-id.
-Идемпотентно: повторный вызов с той же темой вернёт тот же номер и `is_new: false`, поэтому
-безопасно повторять после сбоя. `project_key` берите из ответа `resolve_project`, не составляйте
-сами. Сервис выдаёт только номер, имени документа в ответе нет: имя собирает репозиторий. Номер
-дополняется нулями до трёх цифр: 43 → `docs/adr/adr-043-<slug>.md`, `specs/043-<slug>/`; номер от
-1000 пишется целиком. Для Spec Kit передайте номер явно (`create-new-feature.sh --number 43`) и
-остановитесь, если созданный каталог начинается не с этого трёхзначного номера.»
+**Описание для модели**: «Get the next free number for a document in a get-id project.
+Idempotent: a repeated call with the same name returns the same number and `is_new: false`, so it
+is safe to retry after a failure. Take `project_key` from the `resolve_project` answer, do not
+build it yourself. The service issues only the number, the answer has no document name: the
+repository builds the name. The number is zero-padded to three digits: 43 →
+`docs/adr/adr-043-<slug>.md`, `specs/043-<slug>/`; a number of 1000 or more is written in full.
+For Spec Kit pass the number explicitly (`create-new-feature.sh --number 43`) and stop if the
+created directory does not start with that three-digit number.»
 
 Правило трёх цифр — конвенция репозиториев команды, сервис его не применяет
 ([spec 004](../../004-index-only-numbers/spec.md), FR-004). Шаг 3 instructions сервера повторяет его.
@@ -100,13 +109,13 @@ public function schema(JsonSchema $schema): array
 {
     return [
         'project_key' => $schema->string()
-            ->description('Ключ проекта из resolve_project. Не угадывайте его по имени каталога.')
+            ->description('The project key from resolve_project. Do not guess it from the directory name.')
             ->required(),
         'type' => $schema->string()
-            ->description('Код типа ключа, включённого в проекте: ADR, spec и т. п. Перечень — в ответе resolve_project.')
+            ->description('Code of a key type enabled in the project: ADR, spec, etc. The list is in the resolve_project answer.')
             ->required(),
         'name' => $schema->string()
-            ->description('Тема документа, например add-oauth-auth. Регистр и вид разделителя значения не имеют.')
+            ->description('The document name, for example add-oauth-auth. Case and the kind of separator do not matter.')
             ->required(),
     ];
 }
@@ -130,12 +139,15 @@ public function schema(JsonSchema $schema): array
 нормализованный ключ и следующий шаг:
 
 ```text
-project_not_registered: проект gitlab.cas.ai/team/sandbox не зарегистрирован. Попросите администратора get-id завести его, указав этот ключ.
+project_not_registered: Project "gitlab.cas.ai/team/sandbox" is not registered. Register it: the register_project MCP tool or POST /api/v1/projects/register.
 ```
 
 Код в начале — ради FR-024: причина отказа та же, что `error.code` в REST, и клиент, который
 разбирает ответ программно, опирается на неё, а не на формулировку. Остальной текст адресован
 модели и через неё человеку, поэтому он говорит, что делать, а не только что произошло.
+
+Чужой приватный проект — отказ `project_private` у всех четырёх инструментов
+([spec 006](../../006-private-projects/contracts/private-project.md)).
 
 Аргументы проверяет FormRequest REST-аналога, поэтому аргумент вне схемы (`additionalProperties:
 false` в `rest-api.yaml`) — `Response::error` с тем же текстом, что `message` ответа 422 у REST.
@@ -144,8 +156,8 @@ false` в `rest-api.yaml`) — `Response::error` с тем же текстом, 
 
 ## list_identifiers
 
-**Описание для модели**: «Показать уже выданные номера в проекте по типу ключа, от новых к старым.
-Используйте, чтобы проверить, не заводился ли документ на эту тему раньше.»
+**Описание для модели**: «List the numbers already issued in a project for a key type, newest
+first. Use it to check whether a document with this name was created before.»
 
 **Входная схема**:
 
@@ -154,10 +166,10 @@ public function schema(JsonSchema $schema): array
 {
     return [
         'project_key' => $schema->string()
-            ->description('Ключ проекта из resolve_project.')
+            ->description('The project key from resolve_project.')
             ->required(),
         'type' => $schema->string()
-            ->description('Код типа ключа.')
+            ->description('Key type code.')
             ->required(),
     ];
 }
@@ -180,11 +192,10 @@ public function schema(JsonSchema $schema): array
 
 ## Что в MCP-поверхности намеренно отсутствует
 
-Административные операции — заведение проекта, заведение типа, включение типа в проекте — через MCP
-не публикуются. Причина не в правах (они всё равно проверялись бы Policy), а в том, что справочник
-пополняется решением человека: реестр закрыт именно затем, чтобы ассистент не заводил проекты
-самостоятельно (принцип III конституции, FR-011). Администратор работает через веб-интерфейс или
-REST.
+Операции справочника, кроме регистрации проекта, — заведение типа, включение типа и смена seed в
+зарегистрированном проекте, гашение, снятие номера — через MCP не публикуются: они остаются решением
+администратора, который работает через веб-интерфейс или REST
+([ADR-005](../../../docs/adr/adr-005-open-project-self-registration.md), заменил ADR-002).
 
 ## Тестирование
 

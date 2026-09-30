@@ -10,7 +10,8 @@ info:
     токенов.
 
     Ключ проекта клиент не выбирает — он вычисляется сервисом из адреса origin репозитория
-    (`GET /v1/projects/resolve`). Незарегистрированный проект не заводится автоматически.
+    (`GET /v1/projects/resolve`). Незарегистрированный проект не заводится автоматически — только явным
+    `POST /v1/projects/register` (spec 005).
 
 servers:
   - url: https://id.x3mal.com/api
@@ -23,7 +24,7 @@ tags:
   - name: sequence
     description: выдача и чтение номеров
   - name: projects
-    description: определение проекта по адресу репозитория
+    description: определение и регистрация проекта по адресу репозитория
   - name: admin
     description: справочники, только для роли admin
 
@@ -102,13 +103,13 @@ paths:
               examples:
                 unknown_project:
                   value:
-                    message: "Проект не зарегистрирован. Попросите администратора завести его."
+                    message: "Project \"gitlab.cas.ai/team/backend\" is not registered. Register it: the register_project MCP tool or POST /api/v1/projects/register."
                     error:
                       code: "project_not_registered"
                       project_key: "gitlab.cas.ai/team/backend"
                 type_not_enabled:
                   value:
-                    message: "Тип ADR не включён в этом проекте."
+                    message: "Type \"ADR\" is not enabled in project \"gitlab.cas.ai/team/backend\". Ask an administrator to enable it."
                     error:
                       code: "type_not_enabled"
                       project_key: "gitlab.cas.ai/team/backend"
@@ -188,31 +189,7 @@ paths:
           description: Адрес разобран
           content:
             application/json:
-              schema:
-                type: object
-                required: [project_key, registered, active, types]
-                properties:
-                  project_key: { type: string }
-                  registered: { type: boolean }
-                  active:
-                    type: boolean
-                    description: false, если проект зарегистрирован, но выведен из обращения
-                  name:
-                    type: [string, "null"]
-                    description: Имя проекта; null, если проект не зарегистрирован
-                  types:
-                    type: array
-                    description: Коды типов, включённых в проекте. Пуст, если проект не зарегистрирован
-                    items:
-                      type: object
-                      required: [code, name, next_number]
-                      properties:
-                        code: { type: string }
-                        name: { type: string }
-                        next_number: { type: integer, minimum: 1 }
-                  hint:
-                    type: [string, "null"]
-                    description: Что делать дальше, если проект не зарегистрирован
+              schema: { $ref: "#/components/schemas/ProjectResolution" }
               examples:
                 registered:
                   value:
@@ -231,13 +208,97 @@ paths:
                     active: false
                     name: null
                     types: []
-                    hint: "Проект не зарегистрирован. Попросите администратора завести его, указав этот ключ."
+                    hint: "Project \"gitlab.cas.ai/team/sandbox\" is not registered. Register it: the register_project MCP tool or POST /api/v1/projects/register."
         "401": { $ref: "#/components/responses/Unauthenticated" }
         "422":
           description: Адрес не разбирается как адрес репозитория
           content:
             application/json:
               schema: { $ref: "#/components/schemas/DomainError" }
+
+  /v1/projects/register:
+    post:
+      tags: [projects]
+      summary: Зарегистрировать проект по адресу репозитория и включить в нём типы
+      description: |
+        Любой действующий токен (spec 005, ADR-005). Идемпотентно по ключу проекта: зарегистрированный
+        проект возвращается как есть с is_new false, ничего не меняется, присланные типы игнорируются.
+      operationId: registerProject
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [origin, types]
+              properties:
+                origin:
+                  type: string
+                  maxLength: 2048
+                  description: Значение `git remote get-url origin`, как есть
+                name:
+                  type: [string, "null"]
+                  maxLength: 255
+                  description: По умолчанию — последний сегмент ключа проекта
+                description:
+                  type: [string, "null"]
+                types:
+                  type: array
+                  minItems: 1
+                  items:
+                    type: object
+                    additionalProperties: false
+                    required: [code, seed_sequence]
+                    properties:
+                      code: { type: string, maxLength: 32 }
+                      seed_sequence:
+                        type: integer
+                        minimum: 0
+                        maximum: 4294967295
+                        description: Последний уже занятый номер; следующий выданный — seed_sequence + 1
+            examples:
+              existing-repository:
+                value:
+                  origin: "git@gitlab.cas.ai:team/sandbox.git"
+                  types:
+                    - { code: "ADR", seed_sequence: 12 }
+                    - { code: "spec", seed_sequence: 4 }
+      responses:
+        "201":
+          description: Проект зарегистрирован этим запросом
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ProjectRegistration" }
+              examples:
+                registered:
+                  value:
+                    project_key: "gitlab.cas.ai/team/sandbox"
+                    registered: true
+                    active: true
+                    name: "sandbox"
+                    types:
+                      - { code: "ADR", name: "Architecture Decision Record", next_number: 13 }
+                      - { code: "spec", name: "Specification", next_number: 5 }
+                    hint: null
+                    is_new: true
+        "200":
+          description: Проект уже был зарегистрирован; возвращён как есть
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ProjectRegistration" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "422":
+          description: |
+            Ошибка валидации (поле вне схемы, пустой types, нет seed_sequence, неизвестный или
+            выведенный из обращения тип, повтор кода) либо DomainError origin_unparsable
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - { $ref: "#/components/schemas/ValidationError" }
+                  - { $ref: "#/components/schemas/DomainError" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
 
   /v1/admin/projects:
     get:
@@ -501,6 +562,42 @@ components:
           schema: { $ref: "#/components/schemas/ValidationError" }
 
   schemas:
+    ProjectResolution:
+      type: object
+      required: [project_key, registered, active, types]
+      properties:
+        project_key: { type: string }
+        registered: { type: boolean }
+        active:
+          type: boolean
+          description: false, если проект зарегистрирован, но выведен из обращения
+        name:
+          type: [string, "null"]
+          description: Имя проекта; null, если проект не зарегистрирован
+        types:
+          type: array
+          description: Коды типов, включённых в проекте. Пуст, если проект не зарегистрирован
+          items:
+            type: object
+            required: [code, name, next_number]
+            properties:
+              code: { type: string }
+              name: { type: string }
+              next_number: { type: integer, minimum: 1 }
+        hint:
+          type: [string, "null"]
+          description: Что делать дальше, если номер по проекту сейчас не выдаётся
+
+    ProjectRegistration:
+      allOf:
+        - $ref: "#/components/schemas/ProjectResolution"
+        - type: object
+          required: [is_new]
+          properties:
+            is_new:
+              type: boolean
+              description: false, если проект был зарегистрирован раньше и возвращён как есть
+
     IssuedIdentifier:
       type: object
       required: [project_key, type, name, sequence_number, is_new, created_at]
@@ -570,6 +667,7 @@ components:
               enum:
                 - project_not_registered
                 - project_inactive
+                - project_private
                 - type_not_enabled
                 - type_inactive
                 - origin_unparsable

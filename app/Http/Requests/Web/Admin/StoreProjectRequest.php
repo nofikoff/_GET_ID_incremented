@@ -15,10 +15,15 @@ class StoreProjectRequest extends FormRequest
     }
 
     /**
+     * is_private is the console's alone, so it stays out of the shared ProjectRules (ADR-006).
+     *
      * @return array<string, list<ValidationRule|string>>
      */
     public function rules(): array
     {
-        return ProjectRules::store();
+        return [
+            ...ProjectRules::store(),
+            'is_private' => ['sometimes', 'boolean'],
+        ];
     }
 }

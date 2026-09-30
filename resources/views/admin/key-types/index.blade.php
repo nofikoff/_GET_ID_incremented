@@ -1,24 +1,24 @@
 @extends('layouts.app')
 
-@section('title', 'Типы ключей')
+@section('title', 'Key types')
 
 @section('content')
-    <h1>Типы ключей</h1>
-    <p><a class="button" href="{{ route('admin.key-types.create') }}">Новый тип</a></p>
+    <h1>Key types</h1>
+    <p><a class="button" href="{{ route('admin.key-types.create') }}">New type</a></p>
 
     @if ($keyTypes->isEmpty())
-        <p class="muted">Типов пока нет.</p>
+        <p class="muted">No types yet.</p>
     @else
         <table>
             <thead>
-            <tr><th>Код</th><th>Имя</th><th>Статус</th></tr>
+            <tr><th>Code</th><th>Name</th><th>Status</th></tr>
             </thead>
             <tbody>
             @foreach ($keyTypes as $keyType)
                 <tr>
                     <td><a href="{{ route('admin.key-types.edit', $keyType) }}"><code>{{ $keyType->code }}</code></a></td>
                     <td>{{ $keyType->name }}</td>
-                    <td>{{ $keyType->is_active ? 'действует' : 'выведен из обращения' }}</td>
+                    <td>{{ $keyType->is_active ? 'active' : 'retired' }}</td>
                 </tr>
             @endforeach
             </tbody>

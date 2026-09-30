@@ -82,7 +82,7 @@ test('no network address is recorded', function () {
         ->assertOk();
 
     expect(Schema::getColumnListing('api_logs'))
-        ->toEqualCanonicalizing(['id', 'user_id', 'token_name', 'method', 'endpoint', 'payload', 'status_code', 'duration_ms', 'created_at'])
+        ->toEqualCanonicalizing(['id', 'user_id', 'project_key', 'token_name', 'method', 'endpoint', 'payload', 'status_code', 'duration_ms', 'created_at'])
         ->and(json_encode(ApiLog::query()->sole()->getAttributes()))
         ->not->toContain('203.0.113.7')
         ->not->toContain('198.51.100.9');

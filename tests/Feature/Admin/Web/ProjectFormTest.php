@@ -40,7 +40,7 @@ test('another address form of a registered repository returns the form with the 
 
     ($this->store)(['repo_url' => $repoUrl, 'name' => 'Duplicate', 'description' => 'Second try'])
         ->assertRedirect(route('admin.projects.create'))
-        ->assertSessionHasErrors(['repo_url' => 'Проект с ключом «gitlab.cas.ai/team/backend» уже зарегистрирован.'])
+        ->assertSessionHasErrors(['repo_url' => 'A project with key "gitlab.cas.ai/team/backend" is already registered.'])
         ->assertSessionHasInput(['repo_url' => $repoUrl, 'name' => 'Duplicate', 'description' => 'Second try']);
 
     expect(Project::query()->count())->toBe(1);
@@ -53,7 +53,7 @@ test('another address form of a registered repository returns the form with the 
 test('an address that does not parse returns the form with the reason under the address', function () {
     ($this->store)(['repo_url' => 'not a repository', 'name' => 'Broken'])
         ->assertRedirect(route('admin.projects.create'))
-        ->assertSessionHasErrors(['repo_url' => 'Адрес репозитория «not a repository» не разобран: недопустимый хост «not a repository».'])
+        ->assertSessionHasErrors(['repo_url' => 'Repository URL "not a repository" could not be parsed: invalid host "not a repository".'])
         ->assertSessionHasInput('name', 'Broken');
 
     expect(Project::query()->count())->toBe(0);
@@ -125,10 +125,13 @@ test('the list holds every project, retired ones included, and offers a new one'
 
     $this->get(route('admin.projects.index'))
         ->assertOk()
-        ->assertSeeInOrder(['gitlab.cas.ai/team/backend', 'Backend', 'gitlab.cas.ai/team/legacy', 'Legacy', 'выведен из обращения'])
+        ->assertSeeInOrder(['gitlab.cas.ai/team/backend', 'Backend', 'gitlab.cas.ai/team/legacy', 'Legacy', 'retired'])
         ->assertSee(route('admin.projects.create'))
         ->assertSee(route('admin.projects.show', $legacy))
-        ->assertDontSee('через административный API');
+        // The list names a project by its key; the repository URL stays on the project card.
+        ->assertDontSee('git@gitlab.cas.ai:team/backend.git')
+        ->assertDontSee('Repository URL')
+        ->assertDontSee('through the admin API');
 });
 
 test('the new project form carries its fields and its CSRF token', function () {

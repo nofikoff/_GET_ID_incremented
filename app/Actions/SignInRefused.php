@@ -11,11 +11,11 @@ final class SignInRefused extends DomainException
 {
     public static function outsideDomain(string $domain): self
     {
-        return new self("Вход открыт только подтверждённым адресам @{$domain}.");
+        return new self("Sign-in is open only to verified @{$domain} addresses.");
     }
 
     public static function deactivated(): self
     {
-        return new self('Эта учётная запись выведена из обращения. Если это ошибка, обратитесь к администратору get-id.');
+        return new self('This account has been deactivated. If this is a mistake, contact a get-id administrator.');
     }
 }

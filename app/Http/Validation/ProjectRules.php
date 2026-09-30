@@ -11,6 +11,9 @@ use Illuminate\Contracts\Validation\ValidationRule;
  */
 final class ProjectRules
 {
+    // projects.description is TEXT, 65535 bytes: 16000 four-byte characters still fit.
+    private const DESCRIPTION_MAX = 16000;
+
     /**
      * The key is never an input: it is derived from repo_url (FR-008).
      *
@@ -21,7 +24,23 @@ final class ProjectRules
         return [
             'repo_url' => ['bail', 'required', 'string', 'max:2048', new UnregisteredOrigin],
             'name' => ['required', 'string', 'max:255'],
-            'description' => ['nullable', 'string'],
+            'description' => ['nullable', 'string', 'max:'.self::DESCRIPTION_MAX],
+        ];
+    }
+
+    /**
+     * No UnregisteredOrigin: a registered origin is a repeat answered with the project, not a refusal (spec 005,
+     * FR-008). An unparsable one is refused by ProjectKey as origin_unparsable, as resolution refuses it.
+     *
+     * @return array<string, list<ValidationRule|string>>
+     */
+    public static function register(): array
+    {
+        return [
+            'origin' => ['required', 'string', 'max:2048'],
+            'name' => ['nullable', 'string', 'max:255'],
+            'description' => ['nullable', 'string', 'max:'.self::DESCRIPTION_MAX],
+            ...ProjectKeyTypeRules::seeded(),
         ];
     }
 
@@ -34,7 +53,7 @@ final class ProjectRules
     {
         return [
             'name' => ['sometimes', 'required', 'string', 'max:255'],
-            'description' => ['sometimes', 'nullable', 'string'],
+            'description' => ['sometimes', 'nullable', 'string', 'max:'.self::DESCRIPTION_MAX],
             'is_active' => ['sometimes', 'boolean'],
         ];
     }

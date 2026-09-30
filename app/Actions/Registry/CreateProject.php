@@ -13,20 +13,20 @@ final class CreateProject
     public function __construct(private readonly RegistryChangeLog $changeLog) {}
 
     /**
-     * @param  array<string, mixed>  $data  validated by ProjectRules::store()
+     * @param  array<string, mixed>  $data  validated by ProjectRules::store(); is_private comes from the console only
      *
      * @throws UniqueConstraintViolationException when a concurrent registration of the same key won the race: the
      *                                            caller re-runs its request's rules for the refusal
      *                                            (specs/002-admin-web-console/research.md R8)
      */
-    public function __invoke(User $admin, array $data): Project
+    public function __invoke(User $actor, array $data): Project
     {
-        $project = new Project(Arr::only($data, ['repo_url', 'name', 'description']));
+        $project = new Project(Arr::only($data, ['repo_url', 'name', 'description', 'is_private']));
         $project->key = ProjectKey::fromOrigin($project->repo_url)->value;
-        $project->creator()->associate($admin);
+        $project->creator()->associate($actor);
         $project->save();
 
-        $this->changeLog->created($admin, $project);
+        $this->changeLog->created($actor, $project);
 
         return $project;
     }

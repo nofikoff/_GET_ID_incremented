@@ -1,15 +1,15 @@
 @extends('layouts.app')
 
-@section('title', 'Токены')
+@section('title', 'Tokens')
 
 @section('content')
-    <h1>Токены доступа</h1>
+    <h1>Access tokens</h1>
 
     @if (session('plainTextToken'))
         <div class="notice">
-            <p><strong>Новый токен.</strong> Скопируйте его сейчас — больше он показан не будет.</p>
+            <p><strong>New token.</strong> Copy it now — it will not be shown again.</p>
             <pre>{{ session('plainTextToken') }}</pre>
-            <p>Подключение к Claude Code:</p>
+            <p>Connect Claude Code:</p>
             @include('partials.mcp-connect-command', ['token' => session('plainTextToken')])
         </div>
     @endif
@@ -17,10 +17,10 @@
     <form method="POST" action="{{ route('tokens.store') }}">
         @csrf
         <p>
-            <label>Имя токена, например машина, на которой он будет жить:
+            <label>Token name, for example the machine it will live on:
                 <input type="text" name="name" value="{{ old('name') }}" maxlength="255" required>
             </label>
-            <button type="submit">Создать</button>
+            <button type="submit">Create</button>
         </p>
         @error('name')
             <p class="error">{{ $message }}</p>
@@ -28,11 +28,11 @@
     </form>
 
     @if ($tokens->isEmpty())
-        <p class="muted">Токенов пока нет.</p>
+        <p class="muted">No tokens yet.</p>
     @else
         <table>
             <thead>
-            <tr><th>Имя</th><th>Создан</th><th>Последнее обращение</th><th></th></tr>
+            <tr><th>Name</th><th>Created</th><th>Last used</th><th></th></tr>
             </thead>
             <tbody>
             @foreach ($tokens as $token)
@@ -44,7 +44,7 @@
                         <form method="POST" action="{{ route('tokens.destroy', $token->id) }}">
                             @csrf
                             @method('DELETE')
-                            <button type="submit">Отозвать</button>
+                            <button type="submit">Revoke</button>
                         </form>
                     </td>
                 </tr>

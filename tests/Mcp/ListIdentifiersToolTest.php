@@ -15,7 +15,7 @@ test('the tool is list_identifiers and takes the key and the type', function () 
     $tool = (new ListIdentifiersTool)->toArray();
 
     expect($tool['name'])->toBe('list_identifiers')
-        ->and($tool['description'])->toContain('от новых к старым')
+        ->and($tool['description'])->toContain('newest first')
         ->and($tool['inputSchema']['required'])->toBe(['project_key', 'type']);
 });
 

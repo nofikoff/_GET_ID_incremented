@@ -22,20 +22,20 @@ test('the description says the call is safe to repeat and where the key comes fr
     $tool = (new NextIdTool)->toArray();
 
     expect($tool['name'])->toBe('next_id')
-        ->and($tool['description'])->toContain('Идемпотентно')->toContain('`project_key` берите из ответа `resolve_project`')
+        ->and($tool['description'])->toContain('Idempotent')->toContain('Take `project_key` from the `resolve_project` answer')
         ->and($tool['inputSchema']['required'])->toBe(['project_key', 'type', 'name'])
-        ->and($tool['inputSchema']['properties']['project_key']['description'])->toContain('Не угадывайте');
+        ->and($tool['inputSchema']['properties']['project_key']['description'])->toContain('Do not guess');
 });
 
 // Spec 004, FR-004: the assistant builds the file name itself, so the description carries the convention.
 test('the description says only the number is issued and the repository builds the three-digit name', function () {
     expect((new NextIdTool)->toArray()['description'])
-        ->toContain('Сервис выдаёт только номер')
-        ->toContain('имя собирает репозиторий')
-        ->toContain('дополняется нулями до трёх цифр')
+        ->toContain('The service issues only the number')
+        ->toContain('the repository builds the name')
+        ->toContain('zero-padded to three digits')
         ->toContain('`docs/adr/adr-043-<slug>.md`')
         ->toContain('`specs/043-<slug>/`')
-        ->toContain('передайте номер явно')
+        ->toContain('pass the number explicitly')
         ->not->toContain('formatted_id');
 });
 
@@ -92,7 +92,7 @@ test('a refusal is led by the REST error code, then names the key and the next s
 
     ($this->nextId)(['project_key' => 'git@gitlab.cas.ai:team/sandbox.git'])
         ->assertHasErrors(["project_not_registered: {$message}"])
-        ->assertSee(['gitlab.cas.ai/team/sandbox', 'администратора']);
+        ->assertSee(['gitlab.cas.ai/team/sandbox', 'register_project']);
 
     expect(Identifier::query()->count())->toBe(0);
 });

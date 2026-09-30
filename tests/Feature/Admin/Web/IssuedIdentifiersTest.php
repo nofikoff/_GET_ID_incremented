@@ -42,8 +42,8 @@ test('a pair lists its numbers newest first, each with its type, number, request
     $block = ($this->issuedBlock)(($this->card)()->assertOk());
 
     expect($block)
-        ->toContain('<tr><th>Тип</th><th>Номер</th><th>Ключ запроса</th><th>Автор</th><th>Выдан</th><th></th></tr>')
-        ->not->toContain('Идентификатор')
+        ->toContain('<tr><th>Type</th><th>Number</th><th>Request key</th><th>Author</th><th>Issued</th><th></th></tr>')
+        ->not->toContain('Identifier')
         ->not->toContain('ADR-000');
     ($this->card)()->assertSeeInOrder([
         'ADR', '3', 'Split the monolith', 'ada@cas.ai', '2026-09-22 11:45',
@@ -131,5 +131,5 @@ test('a pair that has issued nothing says so', function () {
 
     expect(($this->issuedBlock)(($this->card)()->assertOk()))
         ->toContain('ADR theme 001')
-        ->toContain('Номеров не выдано');
+        ->toContain('No numbers issued');
 });

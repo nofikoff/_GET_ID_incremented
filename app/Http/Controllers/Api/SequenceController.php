@@ -28,6 +28,7 @@ class SequenceController extends Controller
         return new IdentifierListResource($this->issuer->list(
             $request->string('project_key')->value(),
             $request->string('type')->value(),
+            $request->user(),
         ));
     }
 }

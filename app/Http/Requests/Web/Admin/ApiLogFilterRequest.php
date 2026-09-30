@@ -39,7 +39,7 @@ class ApiLogFilterRequest extends FormRequest
             $to = $this->input('to');
 
             if ($from !== null && $to !== null && Carbon::parse($to)->lt(Carbon::parse($from))) {
-                $validator->errors()->add('to', 'Дата «по» не может быть раньше даты «с».');
+                $validator->errors()->add('to', 'The "to" date cannot be earlier than the "from" date.');
             }
         });
     }

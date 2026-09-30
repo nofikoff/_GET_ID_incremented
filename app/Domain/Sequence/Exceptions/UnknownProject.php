@@ -9,7 +9,7 @@ final class UnknownProject extends DomainRejection
     public static function forKey(ProjectKey $key): self
     {
         return new self(
-            "Проект «{$key}» не зарегистрирован. Попросите администратора завести его, указав этот ключ.",
+            "Project \"{$key}\" is not registered. Register it: the register_project MCP tool or POST /api/v1/projects/register.",
             ['project_key' => $key->value],
         );
     }

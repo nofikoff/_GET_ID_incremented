@@ -58,6 +58,7 @@ UNIQUE), `abilities`, `last_used_at`, `expires_at`. Хранится хеш — 
 | `repo_url` | `varchar(2048)` | исходный адрес, как ввёл администратор |
 | `description` | `text` | nullable |
 | `is_active` | `boolean` | NOT NULL, default `true` |
+| `is_private` | `boolean` | NOT NULL, default `false` — виден только `created_by` ([spec 006](../006-private-projects/data-model.md)) |
 | `created_by` | `bigint unsigned` | FK → `users.id`, `ON DELETE RESTRICT` |
 | `created_at`, `updated_at` | `timestamp` | |
 
@@ -140,6 +141,7 @@ Seeder заводит `ADR` и `spec`.
 |---------|-----|-------------|
 | `id` | `bigint unsigned` | PK, AI |
 | `user_id` | `bigint unsigned` | FK → `users.id`, `ON DELETE SET NULL`, nullable |
+| `project_key` | `varchar(255)` `utf8mb4_bin` | nullable, INDEX — ключ проекта, который назвал запрос ([spec 006](../006-private-projects/data-model.md)) |
 | `token_name` | `varchar(255)` | nullable — имя токена на момент запроса, то есть с какой машины он пришёл |
 | `method` | `varchar(10)` | |
 | `endpoint` | `varchar(255)` | путь маршрута |

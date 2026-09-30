@@ -20,11 +20,11 @@ class ProjectController extends Controller
 {
     use RethrowsUniqueConflictAsValidation;
 
-    public function index(): AnonymousResourceCollection
+    public function index(#[CurrentUser] User $admin): AnonymousResourceCollection
     {
         Gate::authorize('viewAny', Project::class);
 
-        return ProjectResource::collection(Project::query()->orderBy('key')->get());
+        return ProjectResource::collection(Project::query()->visibleTo($admin)->orderBy('key')->get());
     }
 
     public function store(StoreProjectRequest $request, CreateProject $createProject, #[CurrentUser] User $admin): ProjectResource

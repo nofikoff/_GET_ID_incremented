@@ -119,7 +119,7 @@ test('a date range with to earlier than from is refused under to', function () {
     $this->from(route('admin.logs.index'))
         ->get(route('admin.logs.index', ['from' => '2026-09-21', 'to' => '2026-09-20']))
         ->assertRedirect(route('admin.logs.index'))
-        ->assertSessionHasErrors(['to' => 'Дата «по» не может быть раньше даты «с».']);
+        ->assertSessionHasErrors(['to' => 'The "to" date cannot be earlier than the "from" date.']);
 });
 
 test('an unknown employee id is refused under user_id', function () {
@@ -164,5 +164,5 @@ test('a refused filter re-renders the refused values, not the ones the redirect 
 test('an empty result says so explicitly', function () {
     $this->get(route('admin.logs.index', ['surface' => 'mcp']))
         ->assertOk()
-        ->assertSee('Записей нет');
+        ->assertSee('No entries');
 });

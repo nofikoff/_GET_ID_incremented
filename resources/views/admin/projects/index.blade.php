@@ -1,30 +1,32 @@
 @extends('layouts.app')
 
-@section('title', 'Проекты')
+@section('title', 'Projects')
 
 @section('content')
-    <h1>Проекты</h1>
-    <p><a class="button" href="{{ route('admin.projects.create') }}">Новый проект</a></p>
+    <h1>Projects</h1>
+    <p><a class="button" href="{{ route('admin.projects.create') }}">New project</a></p>
 
     @if ($projects->isEmpty())
-        <p class="muted">Проектов пока нет.</p>
+        <p class="muted">No projects yet.</p>
     @else
         <table>
             <thead>
-            <tr><th>Ключ</th><th>Имя</th><th>Адрес репозитория</th><th>Статус</th><th>Типы: следующий номер</th></tr>
+            <tr><th>Key</th><th>Name</th><th>Status</th><th>Types: next number</th></tr>
             </thead>
             <tbody>
             @foreach ($projects as $project)
                 <tr>
-                    <td><a href="{{ route('admin.projects.show', $project) }}"><code>{{ $project->key }}</code></a></td>
+                    <td>
+                        <a href="{{ route('admin.projects.show', $project) }}"><code>{{ $project->key }}</code></a>
+                        @if ($project->is_private) <span class="badge">private</span> @endif
+                    </td>
                     <td>{{ $project->name }}</td>
-                    <td><code>{{ $project->repo_url }}</code></td>
-                    <td>{{ $project->is_active ? 'действует' : 'выведен из обращения' }}</td>
+                    <td>{{ $project->is_active ? 'active' : 'retired' }}</td>
                     <td>
                         @forelse ($project->keyTypes as $keyType)
                             <div @class(['muted' => ! $keyType->pivot->is_enabled || ! $keyType->is_active])>
                                 <code>{{ $keyType->code }}</code>: {{ $keyType->pivot->nextSequence() }}
-                                @unless ($keyType->pivot->is_enabled) (выключен) @endunless
+                                @unless ($keyType->pivot->is_enabled) (disabled) @endunless
                             </div>
                         @empty
                             <span class="muted">—</span>

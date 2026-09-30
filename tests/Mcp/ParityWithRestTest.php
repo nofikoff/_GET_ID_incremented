@@ -99,6 +99,35 @@ test('next_id refuses an argument the contract does not declare, as POST /sequen
         ->and(Identifier::query()->count())->toBe(0);
 });
 
+// Spec 005, FR-001: a first registration and its repeat, each compared on the registry the other did not touch.
+test('register_project registers what POST /projects/register would have registered, first time and on repeat', function () {
+    $this->pair->keyType->update(['name' => 'Architecture Decision Record']);
+    $input = ['origin' => ' git@gitlab.cas.ai:team/sandbox.git ', 'types' => [['code' => " ADR\t", 'seed_sequence' => 12]]];
+
+    $rest = ($this->undone)(fn () => $this->postJson('api/v1/projects/register', $input)->assertCreated()->json());
+    $mcp = ($this->toolResult)('register_project', $input);
+
+    expect($mcp)->toBe($rest)->and($mcp['is_new'])->toBeTrue()->and($mcp['types'][0]['next_number'])->toBe(13);
+
+    $repeat = ['origin' => 'https://gitlab.cas.ai/team/sandbox', 'types' => [['code' => 'ADR', 'seed_sequence' => 0]]];
+    expect(($this->toolResult)('register_project', $repeat))
+        ->toBe($this->postJson('api/v1/projects/register', $repeat)->assertOk()->json())
+        ->toMatchArray(['is_new' => false]);
+});
+
+test('register_project refuses as POST /projects/register does', function (array $input) {
+    $input = ['origin' => 'git@gitlab.cas.ai:team/sandbox.git', 'types' => [['code' => 'ADR', 'seed_sequence' => 0]], ...$input];
+
+    $rest = $this->postJson('api/v1/projects/register', $input)->assertStatus(422)->json();
+    $expected = isset($rest['error']['code']) ? "{$rest['error']['code']}: {$rest['message']}" : $rest['message'];
+
+    expect(($this->toolRefusal)('register_project', $input))->toBe($expected);
+})->with([
+    'origin unparsable' => [['origin' => 'not a repository']],
+    'no last taken number' => [['types' => [['code' => 'ADR']]]],
+    'an undeclared argument' => [['key' => 'gitlab.cas.ai/team/sandbox']],
+]);
+
 test('list_identifiers and resolve_project refuse as their endpoints do', function (string $tool, array $input, string $uri, string $code) {
     $rest = $this->getJson($uri.'?'.http_build_query($input))->assertStatus(422)->assertJsonPath('error.code', $code)->json();
 

@@ -6,7 +6,7 @@ final class EmptyDocumentName extends DomainRejection
 {
     public static function from(string $name): self
     {
-        return new self(sprintf('Тема документа «%s» пуста после нормализации: в ней нет ни букв, ни цифр.', $name));
+        return new self(sprintf('The document name "%s" is empty after normalization: it has neither letters nor digits.', $name));
     }
 
     public function errorCode(): string

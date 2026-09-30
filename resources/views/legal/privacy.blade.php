@@ -1,6 +1,5 @@
 @extends('layouts.app')
 
-@section('lang', 'en')
 @section('title', 'Privacy Policy')
 
 {{-- Retention figures come from configuration so the policy cannot drift from what the service actually keeps. --}}

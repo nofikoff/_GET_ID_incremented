@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\Admin\KeyTypeController;
 use App\Http\Controllers\Api\Admin\ProjectController;
 use App\Http\Controllers\Api\Admin\ProjectKeyTypeController;
+use App\Http\Controllers\Api\ProjectRegisterController;
 use App\Http\Controllers\Api\ProjectResolveController;
 use App\Http\Controllers\Api\SequenceController;
 use App\Http\Middleware\EnsureAdministrator;
@@ -16,6 +17,8 @@ Route::prefix('api/v1')->group(function (): void {
     Route::post('sequence/next', [SequenceController::class, 'next']);
     Route::get('sequence/list', [SequenceController::class, 'list']);
     Route::get('projects/resolve', ProjectResolveController::class);
+    // Outside admin on purpose: any token registers its repository (ADR-005).
+    Route::post('projects/register', ProjectRegisterController::class);
 
     Route::prefix('admin')->middleware(EnsureAdministrator::class)->group(function (): void {
         Route::get('projects', [ProjectController::class, 'index']);

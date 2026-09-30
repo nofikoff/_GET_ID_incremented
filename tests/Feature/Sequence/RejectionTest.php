@@ -74,7 +74,7 @@ test('each refusal carries its own code and the normalized key, and issues nothi
 test('the unregistered project refusal names the key and the next step', function () {
     expect(($this->next)(['project_key' => 'https://gitlab.cas.ai/team/sandbox.git'])->json('message'))
         ->toContain('gitlab.cas.ai/team/sandbox')
-        ->toContain('администратор');
+        ->toContain('register_project');
 });
 
 // SC-003: a refusal for an unregistered project always carries the key, whatever else is wrong with the request.

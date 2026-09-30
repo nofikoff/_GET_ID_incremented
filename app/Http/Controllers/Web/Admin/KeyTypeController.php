@@ -37,7 +37,7 @@ class KeyTypeController extends Controller
             $this->rethrowAsValidation($request, $request->rules(...), $conflict);
         }
 
-        return to_route('admin.key-types.index')->with('status', "Тип «{$keyType->code}» заведён.");
+        return to_route('admin.key-types.index')->with('status', "Type \"{$keyType->code}\" created.");
     }
 
     public function edit(KeyType $keyType): View
@@ -49,6 +49,6 @@ class KeyTypeController extends Controller
     {
         $updateKeyType($admin, $keyType, $request->validated());
 
-        return to_route('admin.key-types.index')->with('status', "Тип «{$keyType->code}» сохранён.");
+        return to_route('admin.key-types.index')->with('status', "Type \"{$keyType->code}\" saved.");
     }
 }

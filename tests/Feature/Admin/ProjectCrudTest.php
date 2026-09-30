@@ -74,7 +74,7 @@ test('a duplicate key from a concurrent insert is a validation error, not a cras
 
     $this->postJson('api/v1/admin/projects', ['repo_url' => 'git@gitlab.cas.ai:team/backend.git', 'name' => 'Backend'])
         ->assertStatus(422)
-        ->assertJsonValidationErrors(['repo_url' => 'уже зарегистрирован']);
+        ->assertJsonValidationErrors(['repo_url' => 'is already registered']);
 
     expect(Project::query()->count())->toBe(1);
 });
@@ -82,7 +82,7 @@ test('a duplicate key from a concurrent insert is a validation error, not a cras
 test('an address that does not parse is a validation error that says why', function () {
     $this->postJson('api/v1/admin/projects', ['repo_url' => 'not a repository', 'name' => 'Broken'])
         ->assertStatus(422)
-        ->assertJsonValidationErrors(['repo_url' => 'не разобран']);
+        ->assertJsonValidationErrors(['repo_url' => 'could not be parsed']);
 
     expect(Project::query()->count())->toBe(0);
 });

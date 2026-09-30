@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Logging\ApiLogAttribution;
 use App\Models\ApiLog;
 use Closure;
 use Illuminate\Http\Request;
@@ -24,6 +25,8 @@ class LogApiRequest
     private const PAYLOAD_LIMIT = 4096;
 
     private const JSON_FLAGS = JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR;
+
+    public function __construct(private readonly ApiLogAttribution $attribution) {}
 
     /**
      * @param  Closure(Request): Response  $next
@@ -52,6 +55,7 @@ class LogApiRequest
 
             ApiLog::query()->create([
                 'user_id' => $user?->getKey(),
+                'project_key' => $this->attribution->keyForRequest($request),
                 'token_name' => $token instanceof PersonalAccessToken ? $token->name : null,
                 'method' => $request->method(),
                 'endpoint' => Str::limit('/'.$request->path(), 255, ''),

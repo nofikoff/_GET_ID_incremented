@@ -9,7 +9,7 @@ final class TypeNotEnabled extends DomainRejection
     public static function inProject(ProjectKey $key, string $type): self
     {
         return new self(
-            "Тип «{$type}» не включён в проекте «{$key}». Попросите администратора включить его.",
+            "Type \"{$type}\" is not enabled in project \"{$key}\". Ask an administrator to enable it.",
             ['project_key' => $key->value, 'type' => $type],
         );
     }

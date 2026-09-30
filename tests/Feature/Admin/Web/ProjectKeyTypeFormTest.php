@@ -28,7 +28,7 @@ test('an administrator enables ADR seeded at 12 and spec without a seed, and the
     ($this->submit)(['ADR' => ['enabled' => '1', 'seed_sequence' => '12'], 'spec' => ['enabled' => '1', 'seed_sequence' => '']])
         ->assertRedirect(route('admin.projects.show', $this->project))
         ->assertSessionHasNoErrors()
-        ->assertSessionHas('status', 'Набор типов проекта сохранён.');
+        ->assertSessionHas('status', 'Project type set saved.');
 
     expect(($this->pair)($this->adr))->is_enabled->toBeTrue()->seed_sequence->toBe(12)
         ->and(($this->pair)($this->adr)->nextSequence())->toBe(13)
@@ -56,7 +56,7 @@ test('a seed below the last issued number is refused under that type\'s seed, an
 
     ($this->submit)(['ADR' => ['enabled' => '1', 'seed_sequence' => '2'], 'spec' => ['enabled' => '1', 'seed_sequence' => '5']])
         ->assertRedirect(route('admin.projects.show', $this->project))
-        ->assertSessionHasErrors(['types.ADR.seed_sequence' => 'Существующий номер 2 ниже уже выданного номера 3 по типу «ADR» в этом проекте.'])
+        ->assertSessionHasErrors(['types.ADR.seed_sequence' => 'Existing number 2 is below the already issued number 3 of type "ADR" in this project.'])
         ->assertSessionHasInput('types.ADR.seed_sequence', '2');
 
     expect(($this->pair)($this->adr))->seed_sequence->toBe(0)->is_enabled->toBeTrue()
@@ -87,7 +87,7 @@ test('a retired type cannot be enabled, and the error is under its checkbox', fu
 
     ($this->submit)(['ADR' => ['enabled' => '1', 'seed_sequence' => ''], 'spec' => ['enabled' => '1', 'seed_sequence' => '']])
         ->assertRedirect(route('admin.projects.show', $this->project))
-        ->assertSessionHasErrors(['types.ADR.enabled' => 'Тип «ADR» выведен из обращения и не может быть включён.']);
+        ->assertSessionHasErrors(['types.ADR.enabled' => 'Type "ADR" is retired and cannot be enabled.']);
 
     expect(ProjectKeyType::query()->count())->toBe(0);
 });
@@ -98,7 +98,7 @@ test('a type retired after the form passed validation is refused the same way, a
 
     ($this->submit)(['spec' => ['enabled' => '1', 'seed_sequence' => ''], 'ADR' => ['enabled' => '1', 'seed_sequence' => '']])
         ->assertRedirect(route('admin.projects.show', $this->project))
-        ->assertSessionHasErrors(['types.ADR.enabled' => 'Тип «ADR» выведен из обращения и не может быть включён.']);
+        ->assertSessionHasErrors(['types.ADR.enabled' => 'Type "ADR" is retired and cannot be enabled.']);
 
     expect(ProjectKeyType::query()->count())->toBe(0);
 });
@@ -110,7 +110,7 @@ test('an enabled pair of a retired type is marked on the card and disabled by sa
 
     ($this->card)()
         ->assertOk()
-        ->assertSee('выведен из обращения, будет выключен при сохранении')
+        ->assertSee('retired, will be disabled on save')
         ->assertDontSee('name="types[ADR][enabled]"', false);
 
     ($this->submit)(['spec' => ['enabled' => '1', 'seed_sequence' => '']])->assertSessionHasNoErrors();
@@ -155,7 +155,7 @@ test('a card with no active type to offer points to the key type registry instea
 
     ($this->card)()
         ->assertOk()
-        ->assertSee('Действующих типов нет')
+        ->assertSee('No active types')
         ->assertDontSee(route('admin.projects.key-types.update', $this->project));
 });
 
@@ -185,7 +185,7 @@ test('the set is validated under the field of each type', function (array $types
 test('a seed on an unchecked type is refused instead of silently dropped', function () {
     ($this->submit)(['ADR' => ['seed_sequence' => '175']])
         ->assertRedirect(route('admin.projects.show', $this->project))
-        ->assertSessionHasErrors(['types.ADR.seed_sequence' => 'Отметьте тип, чтобы задать существующий номер.'])
+        ->assertSessionHasErrors(['types.ADR.seed_sequence' => 'Check the type to set its existing number.'])
         ->assertSessionHasInput('types.ADR.seed_sequence', '175');
 
     expect(ProjectKeyType::query()->count())->toBe(0);
@@ -195,7 +195,7 @@ test('a seed on an unchecked type of a project that already has other pairs is r
     enabledPair($this->project, $this->spec, ['seed_sequence' => 5]);
 
     ($this->submit)(['spec' => ['enabled' => '1', 'seed_sequence' => ''], 'ADR' => ['seed_sequence' => '9']])
-        ->assertSessionHasErrors(['types.ADR.seed_sequence' => 'Отметьте тип, чтобы задать существующий номер.']);
+        ->assertSessionHasErrors(['types.ADR.seed_sequence' => 'Check the type to set its existing number.']);
 
     expect(($this->pair)($this->adr))->toBeNull()
         ->and(($this->pair)($this->spec))->seed_sequence->toBe(5)->is_enabled->toBeTrue();
@@ -208,13 +208,13 @@ test('resubmitting the exact same set flashes that nothing changed', function ()
     ($this->submit)(['ADR' => ['enabled' => '1', 'seed_sequence' => '12']])
         ->assertRedirect(route('admin.projects.show', $this->project))
         ->assertSessionHasNoErrors()
-        ->assertSessionHas('status', 'Изменений нет.');
+        ->assertSessionHas('status', 'No changes.');
 });
 
 test('a submission with nothing to enable and no pairs yet flashes that nothing changed', function () {
     ($this->submit)([])
         ->assertSessionHasNoErrors()
-        ->assertSessionHas('status', 'Изменений нет.');
+        ->assertSessionHas('status', 'No changes.');
 
     expect(ProjectKeyType::query()->count())->toBe(0);
 });

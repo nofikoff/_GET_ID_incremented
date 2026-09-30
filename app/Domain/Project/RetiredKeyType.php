@@ -23,6 +23,6 @@ final class RetiredKeyType extends DomainException
     // Shared with EnableableKeyType, so a type retired after validation reads exactly like one retired before it.
     public static function message(string $type): string
     {
-        return "Тип «{$type}» выведен из обращения и не может быть включён.";
+        return "Type \"{$type}\" is retired and cannot be enabled.";
     }
 }

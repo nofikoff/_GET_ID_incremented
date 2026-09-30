@@ -35,7 +35,7 @@ abstract class ClosedBodyRequest extends FormRequest
             if (count($this->validationData()) < $minimum) {
                 $declared = collect(array_keys($this->rules()))->map(fn (string $key): string => Str::before($key, '.'))->unique();
 
-                $validator->errors()->add('body', "Число полей в теле запроса должно быть не меньше {$minimum}. Допустимые поля: {$declared->implode(', ')}.");
+                $validator->errors()->add('body', "The request body must have at least {$minimum} field(s). Allowed fields: {$declared->implode(', ')}.");
             }
         }];
     }

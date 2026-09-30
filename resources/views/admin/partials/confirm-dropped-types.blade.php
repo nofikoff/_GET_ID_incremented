@@ -10,7 +10,7 @@
             return element.getAttribute('data-enabled-code');
         });
 
-        if (dropped.length > 0 && !confirm(@js('Выдача номеров остановится по типам: ') + dropped.join(', ') + @js('. Сохранить набор?'))) {
+        if (dropped.length > 0 && !confirm(@js('Numbers will stop being issued for types: ') + dropped.join(', ') + @js('. Save the set?'))) {
             event.preventDefault();
         }
     });

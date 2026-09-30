@@ -32,7 +32,7 @@ class ProjectKeyTypeController extends Controller
             throw ValidationException::withMessages([$request->formField("types.{$refused->position}.code") => $refused->getMessage()]);
         }
 
-        $status = $outcome->changed ? 'Набор типов проекта сохранён.' : 'Изменений нет.';
+        $status = $outcome->changed ? 'Project type set saved.' : 'No changes.';
 
         return to_route('admin.projects.show', $project)->with('status', $status);
     }

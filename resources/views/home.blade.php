@@ -1,6 +1,5 @@
 @extends('layouts.app')
 
-@section('lang', 'en')
 @section('title', 'Sequential numbers for ADRs and specs')
 
 @section('content')

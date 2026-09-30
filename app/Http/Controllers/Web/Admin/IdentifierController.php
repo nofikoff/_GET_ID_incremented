@@ -24,6 +24,6 @@ class IdentifierController extends Controller
         }
 
         return to_route('admin.projects.show', $project)
-            ->with('status', "Номер {$withdrawn->type} {$withdrawn->sequenceNumber} удалён. Следующий номер — {$withdrawn->nextSequence}.");
+            ->with('status', "Number {$withdrawn->type} {$withdrawn->sequenceNumber} deleted. The next number is {$withdrawn->nextSequence}.");
     }
 }

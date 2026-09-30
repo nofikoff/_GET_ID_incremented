@@ -18,6 +18,7 @@ class ApiLogFactory extends Factory
     {
         return [
             'user_id' => User::factory(),
+            'project_key' => null,
             'token_name' => 'laptop',
             'method' => 'POST',
             'endpoint' => '/api/v1/sequence/next',

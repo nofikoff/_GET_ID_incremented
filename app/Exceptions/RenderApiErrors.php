@@ -27,7 +27,7 @@ final class RenderApiErrors
         );
 
         $exceptions->render(fn (AuthenticationException $e, Request $request): ?JsonResponse => ApiSurface::includes($request)
-            ? self::domainError('Нужен действующий токен доступа в заголовке Authorization: Bearer.', 'unauthenticated', 401)
+            ? self::domainError('A valid access token is required in the Authorization: Bearer header.', 'unauthenticated', 401)
             : null);
 
         // By status, not by class: policy denials arrive as AccessDeniedHttpException, abort(403) as a bare
@@ -39,9 +39,9 @@ final class RenderApiErrors
             }
 
             return match ($e->getStatusCode()) {
-                403 => self::domainError('Недостаточно прав для этой операции.', 'forbidden', 403),
-                404 => self::domainError('Не найдено.', 'not_found', 404),
-                429 => self::domainError('Слишком много запросов с этого токена, повторите позже.', 'rate_limited', 429, headers: $e->getHeaders()),
+                403 => self::domainError('Not allowed to perform this operation.', 'forbidden', 403),
+                404 => self::domainError('Not found.', 'not_found', 404),
+                429 => self::domainError('Too many requests from this token, retry later.', 'rate_limited', 429, headers: $e->getHeaders()),
                 default => null,
             };
         });

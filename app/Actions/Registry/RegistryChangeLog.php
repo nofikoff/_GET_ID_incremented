@@ -9,6 +9,7 @@ use App\Models\ProjectKeyType;
 use App\Models\User;
 use Closure;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
 /**
@@ -17,19 +18,19 @@ use Illuminate\Support\Facades\Log;
  */
 final class RegistryChangeLog
 {
-    public function created(User $admin, Project|KeyType $entity): void
+    public function created(User $actor, Project|KeyType $entity): void
     {
         $changes = collect($entity->only($entity->getFillable()))
             ->reject(fn (mixed $value): bool => $value === null)
             ->map(fn (mixed $value): array => [null, $value]);
 
-        $this->write($admin, 'create', $entity, $changes->all());
+        $this->write($actor, 'create', $entity, $changes->all());
     }
 
     /**
      * Call right after a save that ran: getChanges() still holds an earlier save's fields after one that did not.
      */
-    public function updated(User $admin, Project|KeyType $entity): void
+    public function updated(User $actor, Project|KeyType $entity): void
     {
         // getPrevious() holds raw column values; a model around them casts them the way the entity reads.
         $before = $entity->newInstance()->setRawAttributes($entity->getPrevious());
@@ -39,7 +40,7 @@ final class RegistryChangeLog
             ->map(fn (mixed $raw, string $field): array => [$before->getAttribute($field), $entity->getAttribute($field)]);
 
         if ($changes->isNotEmpty()) {
-            $this->write($admin, 'update', $entity, $changes->all());
+            $this->write($actor, 'update', $entity, $changes->all());
         }
     }
 
@@ -50,7 +51,7 @@ final class RegistryChangeLog
      *
      * @param  Closure(): Collection<int, ProjectKeyType>  $replace
      */
-    public function keyTypesSet(User $admin, Project $project, Closure $replace): KeyTypesSetResult
+    public function keyTypesSet(User $actor, Project $project, Closure $replace): KeyTypesSetResult
     {
         // Read outside replace()'s row lock: a set racing in from another administrator can make it stale, which a trace tolerates.
         $before = $this->pairsOf($project);
@@ -66,7 +67,7 @@ final class RegistryChangeLog
             ->filter();
 
         if ($changes->isNotEmpty()) {
-            $this->write($admin, 'set_key_types', $project, $changes->all());
+            $this->write($actor, 'set_key_types', $project, $changes->all());
         }
 
         return new KeyTypesSetResult($pairs, $changes->isNotEmpty());
@@ -75,9 +76,9 @@ final class RegistryChangeLog
     /**
      * Spec 003, FR-008: the number, its theme and the counter it rolled back, keyed by type code like a key-types set.
      */
-    public function withdrawn(User $admin, Project $project, KeyType $keyType, WithdrawnIdentifier $withdrawn): void
+    public function withdrawn(User $actor, Project $project, KeyType $keyType, WithdrawnIdentifier $withdrawn): void
     {
-        $this->write($admin, 'withdraw_identifier', $project, [
+        $this->write($actor, 'withdraw_identifier', $project, [
             $keyType->code => [
                 'sequence_number' => [$withdrawn->sequenceNumber, null],
                 'name' => [$withdrawn->name, null],
@@ -101,16 +102,18 @@ final class RegistryChangeLog
     /**
      * @param  array<string, array<mixed>>  $changes  field => [before, after], or type code => field => [before, after]
      */
-    private function write(User $admin, string $operation, Project|KeyType $entity, array $changes): void
+    private function write(User $actor, string $operation, Project|KeyType $entity, array $changes): void
     {
-        // The change is already made: a trace that cannot be written is reported, never thrown at the caller (FR-019).
-        rescue(fn () => Log::info('registry change', [
-            'admin_id' => $admin->getKey(),
-            'admin_email' => $admin->email,
+        // Deferred to commit, so a change its transaction rolled back leaves no trace; outside a transaction it runs at once.
+        // The change is already made by then: a trace that cannot be written is reported, never thrown at the caller (FR-019).
+        // The field names predate self-registration (spec 005) and stay: log readers key on them.
+        DB::afterCommit(fn () => rescue(fn () => Log::info('registry change', [
+            'admin_id' => $actor->getKey(),
+            'admin_email' => $actor->email,
             'operation' => $operation,
             'entity' => $entity instanceof Project ? 'project' : 'key_type',
             'entity_id' => $entity->getKey(),
             'changes' => $changes,
-        ]));
+        ])));
     }
 }

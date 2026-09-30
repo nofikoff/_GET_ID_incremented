@@ -14,6 +14,8 @@
   создаёт — в том числе после гашения проекта, типа или пары: гашение останавливает новые номера, а
   выданные не отнимает (FR-015). Идемпотентность держат тесты, а не review:
   `tests/Feature/Sequence/IdempotencyTest.php`, `tests/Concurrency/ConcurrentSameNameTest.php`.
+  Исключение одно: в приватном проекте повтор чужим токеном отвечает `project_private`
+  ([ADR-006](docs/adr/adr-006-private-projects.md)).
 - Номер переиспользуется только после того, как администратор снял его с хвоста пары, — это делает
   `App\Domain\Sequence\SequenceWithdrawer` ([ADR-003](docs/adr/adr-003-withdraw-last-identifier.md)).
   Снятая тема выдаётся заново как первая выдача. Удаления из середины нет.
@@ -53,7 +55,13 @@
   его JsonResource, поэтому правило, добавленное в FormRequest, действует на обеих поверхностях. Строки
   tool обрезает сам: `TrimStrings` тело JSON-RPC не видит. Отказ — `{code}: {message}`, где `code`
   равен `error.code` REST.
-- Административных операций в MCP нет намеренно — [ADR-002](docs/adr/adr-002-mcp-surface-boundary.md).
+- Из операций справочника в MCP есть только регистрация проекта (`register_project`), остальные — за
+  администратором ([ADR-005](docs/adr/adr-005-open-project-self-registration.md)).
+- Всё, что читает человек или модель через сервис — интерфейс, flash, `message` отказов REST, описания
+  и instructions MCP, — по-английски; документация, спеки и ADR — по-русски. Клиент опирается на
+  `error.code`, а не на текст.
+- `RegistryTool::validate` обрезает строки на любой глубине и подставляет пользователя MCP-запроса в
+  FormRequest: без этого вложенные аргументы и `authorize()` отвечали бы иначе, чем по HTTP.
 
 ## Доступ
 
@@ -63,9 +71,26 @@
   `can:` это `Authorize`, который фреймворк ставит после `SubstituteBindings`
   (specs/002-admin-web-console/research.md R2).
 - Правила справочника (`ProjectRules`, `KeyTypeRules`, `ProjectKeyTypeRules` в `app/Http/Validation/`)
-  и запись следа изменений (`app/Actions/Registry/`) общие для REST-админки и веб-консоли; MCP
-  административных операций не несёт вовсе — [ADR-002](docs/adr/adr-002-mcp-surface-boundary.md).
-  Почему правила не живут в самих FormRequest — specs/002-admin-web-console/research.md R1.
+  и запись следа изменений (`app/Actions/Registry/`) общие для REST-админки и веб-консоли. Почему
+  правила не живут в самих FormRequest — specs/002-admin-web-console/research.md R1.
+- Регистрация проекта — любой токен: способность `ProjectPolicy::register`, маршрут вне группы
+  `EnsureAdministrator`. Повтор по ключу возвращает проект и ничего не меняет, даже погашенный; seed,
+  пары и гашение после регистрации — только администратор
+  ([ADR-005](docs/adr/adr-005-open-project-self-registration.md)).
+- Приватный проект (`is_private`) доступен только `created_by`
+  ([ADR-006](docs/adr/adr-006-private-projects.md)). Правило одно — `Project::visibleTo()` /
+  `isVisibleTo()`. Его применяют `Route::bind('project')` в `AppServiceProvider` (404 на любом
+  маршруте с `{project}`), `App\Domain\Project\ProjectDirectory` (отказ `project_private` для
+  resolve, register, next, list), `ApiLog::visibleTo()` и оба списка проектов — веб и REST admin;
+  новый список проектов обязан звать его же. Проект по ключу ищут только через
+  `ProjectDirectory`; прямой `Project::where('key', …)` оставлен там, где нужно видеть занятый ключ
+  независимо от видимости: `UnregisteredOrigin`, `ApiLogAttribution`, `project:make-public`,
+  `getid:withdraw`.
+- Без пользователя видны только публичные проекты — так работает `getid:issue`.
+- `is_private` принимают только веб-запросы `Web\Admin\{Store,Update}ProjectRequest`; в общих
+  `ProjectRules` и в REST его нет намеренно.
+- След изменений пишется после commit (`RegistryChangeLog::write`), от имени того, кто менял; поля
+  `admin_id`/`admin_email` называются так и для обычного пользователя — их читают как есть.
 - API без токена отвечает 401 DomainError, а не redirect (`redirectGuestsTo` и `App\Http\ApiSurface`).
   Веб-страница входа обязана называться `login`.
 - Пользователями управляют только `user:role` и `user:deactivate`; `ADMIN_EMAILS` и
@@ -77,6 +102,10 @@
 - `LogApiRequest` пишет в `terminate()`, после ответа, и переживает собственный сбой (FR-026).
 - 401 и 429 в журнал не попадают: middleware стоит в группе после `auth:sanctum` и `throttle:getid`.
 - У MCP `status_code` — HTTP 200 даже при отказе инструмента; вызов и аргументы лежат в `payload`.
+- `api_logs.project_key` — ключ, который назвал запрос, а не id проекта: запрос до регистрации
+  скрывается вместе с проектом, заведённым приватным. Его выводит `App\Logging\ApiLogAttribution` из
+  привязанного `{project}` или из полного ввода до обрезки payload. Новое поле запроса, называющее
+  проект, добавляется в её `FIELDS`, иначе запись о приватном проекте увидят все администраторы.
 
 ## Тесты и окружение
 
@@ -101,5 +130,7 @@ ADR and spec numbers are issued by the get-id service, never derived from listin
 - Spec Kit: pass the number explicitly — `create-new-feature.sh --number <sequence_number> --short-name <slug>`. When that prefix already exists the script takes another number and only prints a warning to stderr — if the created directory does not start with the issued three-digit number, stop and tell the user.
 - Repeating `next_id` with the same slug returns the same number (`is_new: false`), so it is safe after a retry or a crash. Never change the slug to get a fresh number.
 - A number taken by mistake is released only by a get-id admin: stop and tell the user to ask one to delete it. Only the last issued number of the type in the project can be deleted — once a later one is issued, the mistaken number stays a gap for good, so ask right away. Do not reuse it for another document and do not work around it with a new slug.
-- `project_not_registered` or `type_not_enabled`: stop and tell the user to ask an admin to register the project at https://id.x3mal.com/admin/projects. Do not fall back to listing the directory.
+- `resolve_project` answers `registered: false`, or `next_id` refuses with `project_not_registered`: register the project with `register_project` — `types` for `ADR` and `spec`, each with `seed_sequence` set to the highest number already taken by `docs/adr/adr-NNN-*` or `specs/NNN-*` across all local and origin branches (0 if none). Then continue with `next_id`.
+- `type_not_enabled` or `project_inactive`: stop and tell the user to ask a get-id admin at https://id.x3mal.com/admin/projects. Do not fall back to listing the directory.
+- `project_private`: the project is private and belongs to another person. Stop and tell the user to ask the project owner. Do not register the project and do not fall back to listing the directory.
 - One-time setup per machine: sign in at https://id.x3mal.com with the corporate Google account, create a token on https://id.x3mal.com/tokens, run the `claude mcp add --scope user …` command shown there, then `/reload-plugins`.

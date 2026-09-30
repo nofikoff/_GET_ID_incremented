@@ -20,6 +20,6 @@ final class NotTheLastIdentifier extends DomainException
      */
     public static function tail(string $code, int $number): self
     {
-        return new self("Удалить можно только последний номер пары: сейчас это {$code} {$number}.", $code, $number);
+        return new self("Only the last number of the pair can be deleted: right now it is {$code} {$number}.", $code, $number);
     }
 }

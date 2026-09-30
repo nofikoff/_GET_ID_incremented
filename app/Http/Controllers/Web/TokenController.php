@@ -40,6 +40,6 @@ class TokenController extends Controller
         $revoked = $user->tokens()->whereKey($token)->firstOrFail();
         $revoked->delete();
 
-        return to_route('tokens.index')->with('status', "Токен «{$revoked->name}» отозван.");
+        return to_route('tokens.index')->with('status', "Token \"{$revoked->name}\" revoked.");
     }
 }

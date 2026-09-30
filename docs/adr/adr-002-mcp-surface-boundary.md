@@ -1,5 +1,8 @@
 # ADR-002: административные операции не публикуются в MCP
 
+Superseded by [ADR-005](adr-005-open-project-self-registration.md) 2026-09-26: проект регистрирует любой
+токен, в том числе через MCP.
+
 ## Context
 
 MCP-сервер отдаёт ассистенту три инструмента: `resolve_project`, `next_id`, `list_identifiers`. REST

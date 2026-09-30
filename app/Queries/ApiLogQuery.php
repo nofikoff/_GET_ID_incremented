@@ -3,6 +3,7 @@
 namespace App\Queries;
 
 use App\Models\ApiLog;
+use App\Models\User;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Carbon;
 
@@ -16,9 +17,10 @@ final class ApiLogQuery
      * @param  array{user_id?: int|null, from?: string|null, to?: string|null, surface?: string|null}  $filters
      * @return LengthAwarePaginator<int, ApiLog>
      */
-    public function filter(array $filters): LengthAwarePaginator
+    public function filter(array $filters, User $viewer): LengthAwarePaginator
     {
         return ApiLog::query()
+            ->visibleTo($viewer)
             ->when($filters['user_id'] ?? null, fn ($query, int $userId) => $query->where('user_id', $userId))
             ->when($filters['from'] ?? null, fn ($query, string $from) => $query->where(
                 'created_at', '>=', Carbon::parse($from, config('app.timezone'))->startOfDay(),

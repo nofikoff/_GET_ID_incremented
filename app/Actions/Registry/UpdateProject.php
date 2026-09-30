@@ -10,7 +10,8 @@ final class UpdateProject
     public function __construct(private readonly RegistryChangeLog $changeLog) {}
 
     /**
-     * @param  array<string, mixed>  $data  validated by ProjectRules::update()
+     * @param  array<string, mixed>  $data  validated by ProjectRules::update(); is_private comes from the console
+     *                                      and project:make-public only
      */
     public function __invoke(User $admin, Project $project, array $data): Project
     {

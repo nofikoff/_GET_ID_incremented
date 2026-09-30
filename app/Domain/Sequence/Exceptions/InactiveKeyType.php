@@ -9,7 +9,7 @@ final class InactiveKeyType extends DomainRejection
     public static function inProject(ProjectKey $key, string $type): self
     {
         return new self(
-            "Тип «{$type}» выведен из обращения: новые номера по нему не выдаются ни в одном проекте. Вернуть его может администратор.",
+            "Type \"{$type}\" is retired: no new numbers of this type are issued in any project. An administrator can reactivate it.",
             ['project_key' => $key->value, 'type' => $type],
         );
     }

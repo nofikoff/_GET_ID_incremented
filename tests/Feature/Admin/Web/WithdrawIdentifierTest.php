@@ -31,10 +31,10 @@ describe('US1: test numbers come off the tail', function () {
 
         ($this->withdraw)($second)
             ->assertRedirect(route('admin.projects.show', $this->pair->project))
-            ->assertSessionHas('status', 'Номер ADR 33 удалён. Следующий номер — 33.');
+            ->assertSessionHas('status', 'Number ADR 33 deleted. The next number is 33.');
         expect(($this->numbers)())->toBe([32]);
 
-        ($this->withdraw)($first)->assertSessionHas('status', 'Номер ADR 32 удалён. Следующий номер — 32.');
+        ($this->withdraw)($first)->assertSessionHas('status', 'Number ADR 32 deleted. The next number is 32.');
         expect(($this->numbers)())->toBe([])
             ->and($this->pair->refresh()->last_sequence)->toBe(0);
 
@@ -48,13 +48,13 @@ describe('US1: test numbers come off the tail', function () {
 
         expect(($this->issuedBlock)())
             ->toContain(route('admin.projects.identifiers.destroy', [$this->pair->project, $tail]))
-            ->toContain('Удалить ADR 33? Номер может быть выдан снова другой теме.');
+            ->toContain('Delete ADR 33? The number may be issued again to another name.');
 
         ($this->withdraw)($tail);
 
         expect(($this->issuedBlock)())
-            ->toContain('Удалить ADR 32?')
-            ->not->toContain('Удалить ADR 33?')
+            ->toContain('Delete ADR 32?')
+            ->not->toContain('Delete ADR 33?')
             ->not->toContain('test2');
     });
 
@@ -77,7 +77,7 @@ describe('US1: test numbers come off the tail', function () {
         $tail = ($this->issue)('test');
         $retire($this->pair);
 
-        expect(($this->issuedBlock)())->toContain('Удалить ADR 32?');
+        expect(($this->issuedBlock)())->toContain('Delete ADR 32?');
         ($this->withdraw)($tail)->assertSessionHasNoErrors();
         expect(($this->numbers)())->toBe([]);
     })->with([
@@ -95,7 +95,7 @@ describe('US2: a number with a later one after it stays', function () {
 
         ($this->withdraw)($middle)
             ->assertRedirect(route('admin.projects.show', $this->pair->project))
-            ->assertSessionHasErrors(["identifiers.{$this->pair->key_type_id}" => 'Удалить можно только последний номер пары: сейчас это ADR 34.']);
+            ->assertSessionHasErrors(["identifiers.{$this->pair->key_type_id}" => 'Only the last number of the pair can be deleted: right now it is ADR 34.']);
 
         expect(($this->numbers)())->toBe([32, 33, 34])
             ->and($this->pair->refresh()->last_sequence)->toBe(34);
@@ -105,7 +105,7 @@ describe('US2: a number with a later one after it stays', function () {
         $seen = ($this->issue)('seen');
         ($this->issue)('issued meanwhile');
 
-        ($this->withdraw)($seen)->assertSessionHasErrors(["identifiers.{$this->pair->key_type_id}" => 'Удалить можно только последний номер пары: сейчас это ADR 33.']);
+        ($this->withdraw)($seen)->assertSessionHasErrors(["identifiers.{$this->pair->key_type_id}" => 'Only the last number of the pair can be deleted: right now it is ADR 33.']);
     });
 
     test('the refusal is shown above the pair on the card', function () {
@@ -114,7 +114,7 @@ describe('US2: a number with a later one after it stays', function () {
 
         ($this->withdraw)($middle);
 
-        expect(($this->issuedBlock)())->toContain('сейчас это ADR 33');
+        expect(($this->issuedBlock)())->toContain('right now it is ADR 33');
     });
 
     test('a number already withdrawn is not found', function () {

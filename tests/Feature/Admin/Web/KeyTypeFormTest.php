@@ -110,11 +110,11 @@ test('the list holds every key type, retired ones included, and offers a new one
 
     $this->get(route('admin.key-types.index'))
         ->assertOk()
-        ->assertSeeInOrder(['ADR', 'Architecture Decision Record', 'действует', 'RFC', 'Request for Comments', 'выведен из обращения'])
+        ->assertSeeInOrder(['ADR', 'Architecture Decision Record', 'active', 'RFC', 'Request for Comments', 'retired'])
         ->assertSee(route('admin.key-types.create'))
         ->assertSee(route('admin.key-types.edit', $adr))
-        ->assertDontSee('Шаблон')
-        ->assertDontSee('через административный API');
+        ->assertDontSee('Template')
+        ->assertDontSee('through the admin API');
 });
 
 // Spec 004, FR-005 / SC-003: nothing in the console suggests the service formats a name.
@@ -127,7 +127,7 @@ test('the new key type form carries its fields and its CSRF token, and no templa
         ->assertSee('name="description"', false)
         ->assertSee('name="_token"', false)
         ->assertDontSee('name="format_template"', false)
-        ->assertDontSee('Шаблон')
+        ->assertDontSee('Template')
         ->assertDontSee('{number');
 });
 
@@ -142,8 +142,8 @@ test('the edit form shows the type, offers neither its code nor a template for c
         ->assertSee(route('admin.key-types.update', $keyType))
         ->assertDontSee('name="code"', false)
         ->assertDontSee('name="format_template"', false)
-        ->assertDontSee('Шаблон')
-        ->assertDontSee('действует на номера, выданные после сохранения');
+        ->assertDontSee('Template')
+        ->assertDontSee('applies to numbers issued after saving');
 });
 
 // FR-011: retiring stops issuance of the type in every project, so it asks first; returning does not.
