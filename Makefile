@@ -5,7 +5,7 @@ EXEC    := $(COMPOSE) exec -T app
 export UID := $(shell id -u)
 export GID := $(shell id -g)
 
-.PHONY: up down init migrate fresh test test-race shell
+.PHONY: up down init migrate fresh test test-race audit shell
 
 # Compose reads .env too (mysql credentials, APP_PORT), so it must exist before the first `up`.
 .env:
@@ -32,6 +32,10 @@ test: up
 
 test-race: up
 	$(EXEC) php artisan test --testsuite=Concurrency
+
+# Reads composer.lock only, so it needs neither the database nor vendor/.
+audit: .env
+	$(COMPOSE) run --rm --no-deps -T app composer audit --locked --no-interaction
 
 shell:
 	$(COMPOSE) exec app bash
